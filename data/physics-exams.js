@@ -97,10 +97,108 @@
       return numericMcq({ id, lesson, topic, prompt: `Con lắc lò xo có k = ${spring} N/m, biên độ ${amplitudeCm} cm. Cơ năng bằng`, correct, unit: 'J', digits: 3, factors: [2, 4, 100], explanation: `Đổi A = ${amplitudeCm / 100} m rồi dùng W = ½kA² = ${numberText(correct, 3)} J.`, rng });
     }
     if (lesson === 8) {
-      const speed = 12 + 3 * (variant % 5);
-      const frequency = 4 + variant % 4;
-      const correct = speed / frequency;
-      return numericMcq({ id, lesson, topic, prompt: `Sóng truyền với tốc độ ${speed} m/s và tần số ${frequency} Hz. Bước sóng là`, correct, unit: 'm', digits: 2, factors: [2, 1 / 2, TWO_PI], explanation: `λ = v/f = ${speed}/${frequency} = ${numberText(correct)} m.`, rng });
+      const equationType = variant % 10;
+      if (equationType === 0) {
+        const speed = 12 + 3 * (variant % 7);
+        const frequency = 3 + variant % 6;
+        const correct = speed / frequency;
+        return numericMcq({ id, lesson, topic, prompt: `Sóng truyền với tốc độ ${speed} m/s và tần số ${frequency} Hz. Bước sóng là`, correct, unit: 'm', digits: 2, factors: [2, 1 / 2, TWO_PI], explanation: `λ = v/f = ${speed}/${frequency} = ${numberText(correct)} m.`, rng });
+      }
+      if (equationType === 1) {
+        const spatialFactor = [0.01, 0.02, 0.025, 0.04, 0.05][Math.floor(variant / 10) % 5];
+        const timeFactor = variant === 11 ? 2 : 2 + 2 * (variant % 4);
+        const correct = 2 / spatialFactor;
+        return numericMcq({
+          id, lesson, topic,
+          prompt: `Một sóng có phương trình u = A cos π(${numberText(spatialFactor, 3)}x − ${timeFactor}t), trong đó x và u tính bằng cm, t tính bằng s. Bước sóng bằng`,
+          correct, unit: 'cm', digits: 0, factors: [2, 1 / 2, timeFactor / 2],
+          explanation: `Khai triển pha: k = ${numberText(spatialFactor, 3)}π rad/cm. Do λ = 2π/k nên λ = 2/${numberText(spatialFactor, 3)} = ${numberText(correct, 0)} cm.`, rng
+        });
+      }
+      if (equationType === 2) {
+        const omegaFactor = variant === 2 ? 20 : 10 + 2 * (variant % 8);
+        const spaceFactor = variant === 2 ? 1 : [0.2, 0.25, 0.5, 1][variant % 4];
+        const spaceTerm = spaceFactor === 1 ? 'x' : `${numberText(spaceFactor, 2)}x`;
+        const correct = omegaFactor / 2;
+        return numericMcq({
+          id, lesson, topic,
+          prompt: `Sóng cơ có phương trình u = A cos ${omegaFactor}π(t − ${spaceTerm}) (cm), với t tính bằng s. Tần số của sóng bằng`,
+          correct, unit: 'Hz', digits: 1, factors: [2, 1 / 2, TWO_PI],
+          explanation: `Hệ số của t là ω = ${omegaFactor}π rad/s. Suy ra f = ω/(2π) = ${numberText(correct, 1)} Hz.`, rng
+        });
+      }
+      if (equationType === 3) {
+        const omega = 8 + 2 * (variant % 7);
+        const waveNumber = 2 + variant % 5;
+        const correct = omega / waveNumber;
+        return numericMcq({
+          id, lesson, topic,
+          prompt: `Phương trình sóng có dạng u = 4 cos(${omega}t − ${waveNumber}x + π/3) (cm), với x tính bằng m, t bằng s. Tốc độ truyền sóng là`,
+          correct, unit: 'm/s', digits: 2, factors: [2, 1 / 2, TWO_PI],
+          explanation: `Đọc ω = ${omega} rad/s và k = ${waveNumber} rad/m. Tốc độ v = ω/k = ${numberText(correct)} m/s.`, rng
+        });
+      }
+      if (equationType === 4) {
+        const travelsPositive = variant % 2 === 0;
+        const sign = travelsPositive ? '−' : '+';
+        const options = shuffle(['theo chiều dương Ox', 'theo chiều âm Ox', 'không truyền, chỉ dao động tại chỗ', 'theo phương vuông góc Ox'], rng);
+        const correct = travelsPositive ? 'theo chiều dương Ox' : 'theo chiều âm Ox';
+        return {
+          id, lesson, topic,
+          prompt: `Sóng được viết ở dạng u = A cos(ωt ${sign} kx + φ), với ω > 0 và k > 0. Sóng truyền`,
+          options, answer: options.indexOf(correct),
+          explanation: `Dạng ωt − kx + φ truyền theo chiều dương Ox; dạng ωt + kx + φ truyền theo chiều âm Ox.`
+        };
+      }
+      if (equationType === 5) {
+        const amplitude = 2 + variant % 7;
+        return numericMcq({
+          id, lesson, topic,
+          prompt: `Sóng có phương trình u = ${amplitude} cos(12πt − 0,4πx) (cm). Biên độ sóng bằng`,
+          correct: amplitude, unit: 'cm', digits: 0, factors: [2, 1 / 2, 12],
+          explanation: `Biên độ là hệ số đứng trước hàm cos, nên A = ${amplitude} cm.`, rng
+        });
+      }
+      if (equationType === 6) {
+        const omegaFactor = 4 + 2 * (variant % 7);
+        const correct = 2 / omegaFactor;
+        return numericMcq({
+          id, lesson, topic,
+          prompt: `Trong phương trình u = A cos(${omegaFactor}πt − 2πx), t tính bằng s. Chu kì của sóng bằng`,
+          correct, unit: 's', digits: 3, factors: [2, 1 / 2, omegaFactor],
+          explanation: `ω = ${omegaFactor}π rad/s; T = 2π/ω = 2/${omegaFactor} = ${numberText(correct, 3)} s.`, rng
+        });
+      }
+      if (equationType === 7) {
+        const waveNumberFactor = [0.25, 0.4, 0.5, 0.8, 1][variant % 5];
+        const correct = 2 / waveNumberFactor;
+        return numericMcq({
+          id, lesson, topic,
+          prompt: `Phương trình u = A cos(8πt − ${numberText(waveNumberFactor, 2)}πx), với x tính bằng m. Bước sóng bằng`,
+          correct, unit: 'm', digits: 2, factors: [2, 1 / 2, 8],
+          explanation: `k = ${numberText(waveNumberFactor, 2)}π rad/m; λ = 2π/k = ${numberText(correct)} m.`, rng
+        });
+      }
+      if (equationType === 8) {
+        const waveNumberFactor = [0.5, 1, 1.5, 2][variant % 4];
+        const distance = [0.25, 0.5, 0.75, 1][Math.floor(variant / 4) % 4];
+        const correct = Math.PI * waveNumberFactor * distance;
+        return numericMcq({
+          id, lesson, topic,
+          prompt: `Sóng u = A cos(10πt − ${numberText(waveNumberFactor, 1)}πx), x tính bằng m. Hai điểm cách nhau ${numberText(distance, 2)} m có độ lệch pha bằng`,
+          correct, unit: 'rad', digits: 2, factors: [2, 1 / 2, 1 / Math.PI],
+          explanation: `Δφ = kΔx = ${numberText(waveNumberFactor, 1)}π·${numberText(distance, 2)} = ${numberText(correct)} rad.`, rng
+        });
+      }
+      const spaceFactor = [0.1, 0.2, 0.25, 0.5][variant % 4];
+      const omegaFactor = 12 + 2 * (variant % 6);
+      const correct = 1 / spaceFactor;
+      return numericMcq({
+        id, lesson, topic,
+        prompt: `Sóng có phương trình u = A cos ${omegaFactor}π(t − ${numberText(spaceFactor, 2)}x), x tính bằng m, t bằng s. Tốc độ truyền sóng là`,
+        correct, unit: 'm/s', digits: 2, factors: [2, 1 / 2, omegaFactor / 2],
+        explanation: `Khai triển cho ω = ${omegaFactor}π và k = ${omegaFactor}π·${numberText(spaceFactor, 2)}. Vì v = ω/k nên v = 1/${numberText(spaceFactor, 2)} = ${numberText(correct)} m/s.`, rng
+      });
     }
     if (lesson === 9) {
       const options = shuffle(['sóng âm truyền trong không khí', 'sóng trên dây đàn căng', 'sóng trên mặt nước trong mô hình đơn giản', 'sóng điện từ'], rng);
@@ -162,7 +260,16 @@
       14: [['Hai điểm cách nhau λ/2 trên cùng phương truyền thì ngược pha.', 'Δφ = 2πd/λ.', 'Mọi khoảng cách d đều là hiệu đường đi trong giao thoa hai nguồn.', 'Điều kiện biên phải được xác định trước khi đếm bó sóng.'], [true, true, false, true]],
       15: [['Hai cộng hưởng liên tiếp trong ống một đầu kín cách nhau λ/2.', 'v = 2f(l₂ − l₁) cho hai cộng hưởng liên tiếp.', 'Có thể bỏ đổi cm sang m khi tính v theo m/s.', 'Đo lặp và lấy trung bình giúp đánh giá độ phân tán.'], [true, true, false, true]]
     };
-    const [statements, answers] = sets[lesson];
+    let [statements, answers] = sets[lesson];
+    if (lesson === 8 && variant % 2 === 0) {
+      statements = [
+        'Trong u = A cos(ωt − kx + φ), đại lượng k có đơn vị rad trên đơn vị chiều dài của x.',
+        'Từ phương trình sóng, tần số được tính bằng f = 2πω.',
+        'Dạng u = A cos(ωt − kx + φ) biểu diễn sóng truyền theo chiều dương Ox.',
+        'Tốc độ truyền sóng có thể tính bằng v = ω/k.'
+      ];
+      answers = [true, false, true, true];
+    }
     return {
       id, lesson, topic,
       prompt: `Xét các nhận định về ${topic.toLowerCase()}:`,
@@ -183,7 +290,53 @@
     else if (lesson === 5) { const ratio = variant % 2 ? 0.5 : Math.SQRT1_2; prompt = `Khi |x| = ${variant % 2 ? 'A/2' : 'A/√2'}, thế năng chiếm bao nhiêu % cơ năng?`; value = ratio ** 2 * 100; unit = '%'; digits = 0; explanation = 'Wₜ/W = x²/A².'; }
     else if (lesson === 6) { prompt = 'Điền tỉ số f/f₀ tại cộng hưởng lí tưởng.'; value = 1; unit = ''; digits = 0; explanation = 'Cộng hưởng xảy ra khi f ≈ f₀.'; }
     else if (lesson === 7) { const k = 50 + 10 * (variant % 4); const a = 4 + variant % 4; prompt = `k = ${k} N/m, A = ${a} cm. Tính cơ năng (J).`; value = .5 * k * (a / 100) ** 2; unit = 'J'; digits = 3; explanation = 'Đổi A sang m; W = ½kA².'; }
-    else if (lesson === 8) { const v = 12 + 3 * (variant % 5); const f = 3 + variant % 4; prompt = `v = ${v} m/s, f = ${f} Hz. Tính λ (m).`; value = v / f; unit = 'm'; explanation = 'λ = v/f.'; }
+    else if (lesson === 8) {
+      const equationType = variant % 6;
+      if (equationType === 0) {
+        const spatialFactor = [0.01, 0.02, 0.025, 0.04][Math.floor(variant / 6) % 4];
+        const timeFactor = 2 + 2 * (variant % 4);
+        prompt = `Cho u = A cos π(${numberText(spatialFactor, 3)}x − ${timeFactor}t), x tính bằng cm. Tính bước sóng λ (cm).`;
+        value = 2 / spatialFactor;
+        unit = 'cm';
+        digits = 0;
+        explanation = `k = ${numberText(spatialFactor, 3)}π rad/cm nên λ = 2π/k = 2/${numberText(spatialFactor, 3)}.`;
+      } else if (equationType === 1) {
+        const omegaFactor = 10 + 2 * (variant % 8);
+        const spaceFactor = [0.2, 0.5, 1][variant % 3];
+        prompt = `Cho u = A cos ${omegaFactor}π(t − ${numberText(spaceFactor, 1)}x), t tính bằng s. Tính tần số f (Hz).`;
+        value = omegaFactor / 2;
+        unit = 'Hz';
+        digits = 1;
+        explanation = `ω = ${omegaFactor}π rad/s nên f = ω/(2π).`;
+      } else if (equationType === 2) {
+        const omega = 12 + 2 * (variant % 6);
+        const waveNumber = 2 + variant % 5;
+        prompt = `Cho u = 5 cos(${omega}t − ${waveNumber}x) (cm), x tính bằng m. Tính tốc độ truyền sóng (m/s).`;
+        value = omega / waveNumber;
+        unit = 'm/s';
+        explanation = 'v = ω/k.';
+      } else if (equationType === 3) {
+        const omegaFactor = 4 + 2 * (variant % 7);
+        prompt = `Cho u = A cos(${omegaFactor}πt − 0,5πx). Tính chu kì T (s).`;
+        value = 2 / omegaFactor;
+        unit = 's';
+        digits = 3;
+        explanation = `T = 2π/ω = 2/${omegaFactor}.`;
+      } else if (equationType === 4) {
+        const wavelength = 2 + variant % 7;
+        prompt = `Một sóng có bước sóng λ = ${wavelength} m. Tính số sóng k (rad/m), làm tròn hai chữ số thập phân.`;
+        value = TWO_PI / wavelength;
+        unit = 'rad/m';
+        explanation = 'k = 2π/λ.';
+      } else {
+        const speed = 12 + 3 * (variant % 7);
+        const frequency = 3 + variant % 6;
+        prompt = `Sóng truyền với v = ${speed} m/s, f = ${frequency} Hz. Tính λ (m).`;
+        value = speed / frequency;
+        unit = 'm';
+        explanation = 'λ = v/f.';
+      }
+    }
     else if (lesson === 9) { const distance = 30 + 10 * (variant % 4); const speed = 10 + 5 * (variant % 3); prompt = `Sóng truyền ${distance} m với tốc độ ${speed} m/s. Tính thời gian truyền (s).`; value = distance / speed; unit = 's'; explanation = 't = s/v.'; }
     else if (lesson === 10) { const n = 5 + variant % 4; const ms = n * (2 + variant % 3); prompt = `${n} chu kì chiếm ${ms} ms. Tính tần số (Hz).`; value = n / (ms / 1000); unit = 'Hz'; digits = 0; explanation = 'Đổi ms sang s; f = N/Δt.'; }
     else if (lesson === 11) { const mhz = 75 + 25 * (variant % 6); prompt = `Sóng điện từ có f = ${mhz} MHz trong chân không. Tính λ (m).`; value = 300 / mhz; unit = 'm'; explanation = 'λ = 300/f(MHz).'; }
@@ -200,9 +353,9 @@
     const trueFalse = [];
     const shortAnswer = [];
     for (let lesson = 8; lesson <= 15; lesson += 1) {
-      for (let variant = 1; variant <= 10; variant += 1) multipleChoice.push(mcqForLesson(lesson, variant, rng));
-      for (let variant = 1; variant <= 4; variant += 1) trueFalse.push(tfForLesson(lesson, variant));
-      for (let variant = 1; variant <= 8; variant += 1) shortAnswer.push(shortForLesson(lesson, variant));
+      for (let variant = 1; variant <= 30; variant += 1) multipleChoice.push(mcqForLesson(lesson, variant, rng));
+      for (let variant = 1; variant <= 8; variant += 1) trueFalse.push(tfForLesson(lesson, variant));
+      for (let variant = 1; variant <= 12; variant += 1) shortAnswer.push(shortForLesson(lesson, variant));
     }
     return { multipleChoice, trueFalse, shortAnswer };
   }

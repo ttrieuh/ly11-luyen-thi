@@ -82,14 +82,16 @@
     {
       number: 8, chapter: 2, title: 'Mô tả sóng', topic: 'Đại lượng đặc trưng của sóng',
       summary: 'Sóng cơ là sự lan truyền dao động trong môi trường. Phần tử môi trường dao động quanh vị trí cân bằng, còn năng lượng và trạng thái pha truyền đi.',
-      concepts: ['Bước sóng λ là quãng đường sóng truyền trong một chu kì.', 'Hai điểm gần nhau nhất cùng pha cách nhau một bước sóng.', 'Tần số do nguồn quyết định; tốc độ phụ thuộc môi trường.'],
+      concepts: ['Bước sóng λ là quãng đường sóng truyền trong một chu kì.', 'Hai điểm gần nhau nhất cùng pha cách nhau một bước sóng.', 'Tần số do nguồn quyết định; tốc độ phụ thuộc môi trường.', 'Muốn đọc phương trình sóng, đưa pha về dạng ωt − kx + φ hoặc ωt + kx + φ rồi lấy hệ số của t và x.'],
       formulas: [
         { expr: 'λ = vT = v/f', note: 'Liên hệ bước sóng, tốc độ và tần số', unit: 'λ: m; v: m/s; f: Hz' },
         { expr: 'u = A cos(ωt − kx + φ)', note: 'Sóng truyền theo chiều dương Ox', unit: 'k = 2π/λ (rad/m)' },
+        { expr: 'f = ω/(2π) ; T = 2π/ω', note: 'Đọc tần số và chu kì từ hệ số thời gian', unit: 'ω: rad/s; f: Hz; T: s' },
+        { expr: 'λ = 2π/k ; v = ω/k', note: 'Đọc bước sóng và tốc độ từ phương trình', unit: 'Đơn vị của λ phải theo đơn vị của x' },
         { expr: 'Δφ = 2πd/λ', note: 'Độ lệch pha của hai điểm cách nhau d', unit: 'rad' }
       ],
-      traps: ['Cho rằng phần tử môi trường đi từ nguồn đến nơi nhận.', 'Nhầm λ với quãng đường phần tử dao động.', 'Giữ λ không đổi khi sóng sang môi trường mới.'],
-      tip: 'Nguồn giữ f; môi trường chọn v; vì vậy λ phải tự điều chỉnh theo λ = v/f.'
+      traps: ['Cho rằng phần tử môi trường đi từ nguồn đến nơi nhận.', 'Nhầm λ với quãng đường phần tử dao động.', 'Giữ λ không đổi khi sóng sang môi trường mới.', 'Quên khai triển π ngoài ngoặc nên đọc sai ω hoặc k.', 'Thấy x tính bằng cm nhưng đổi k sang rad/m rồi vẫn trả λ theo cm.', 'Nhầm dấu: ωt − kx truyền theo +Ox, còn ωt + kx truyền theo −Ox.'],
+      tip: 'Quy trình 4 bước: khai triển pha → đọc ω và k → tính f, T, λ, v → kiểm tra đơn vị của x và dấu trước kx.'
     },
     {
       number: 9, chapter: 2, title: 'Sóng ngang và sóng dọc', topic: 'Phương dao động và phương truyền',

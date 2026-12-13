@@ -1,4 +1,4 @@
-const CACHE = 'tram-ly-11-v3';
+const CACHE = 'tram-ly-11-v4';
 const ASSETS = [
   './', './index.html', './styles.css', './favicon.svg', './manifest.webmanifest',
   './data/content.js', './data/physics-exams.js',
