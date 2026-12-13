@@ -6,8 +6,9 @@
 
 - 8 đề cố định, mỗi đề 18 câu nhiều lựa chọn + 4 câu đúng–sai + 6 câu trả lời ngắn, 50 phút.
 - Tạo đề mới chống lặp, luyện nhanh 10 câu và phòng cùng mã.
-- Chọn một hoặc nhiều bài, chọn 12/20/28 câu và dạng trắc nghiệm hoặc hỗn hợp.
+- Chọn một hoặc nhiều bài, chọn 12/20/28 câu và dạng trắc nghiệm hoặc hỗn hợp; hệ thống ưu tiên câu chưa gặp gần đây.
 - Bài 8 có đủ dạng đọc phương trình sóng: biên độ, tần số, chu kì, bước sóng, tốc độ, chiều truyền và độ lệch pha.
+- Mỗi bài 8–15 có 30 câu trắc nghiệm không trùng nguyên văn, trải trên 8–10 họ câu lấy từ toàn bộ tám đề ảnh.
 - Chấm điểm thang 10, giải thích từng câu, chỉ ra bài cần ôn.
 - Sổ lỗi, lịch sử 30 lượt và lưu bài đang làm trong `localStorage`.
 - Sổ kiến thức Bài 1–15, trong đó đề kiểm tra chỉ lấy câu thuộc Bài 8–15.

@@ -45,14 +45,19 @@
     return [...new Set([raw, fixed, raw.replace('.', ','), fixed.replace('.', ',')])];
   }
 
-  function numericMcq({ id, lesson, topic, prompt, correct, unit = '', digits = 2, factors, explanation, rng }) {
+  function numericMcq({ id, lesson, topic, prompt, correct, unit = '', digits = 2, factors, explanation, rng, family }) {
     const values = [correct, ...factors.map(factor => typeof factor === 'function' ? factor(correct) : correct * factor)]
       .map(value => round(value, digits));
     const unique = [...new Set(values)];
     while (unique.length < 4) unique.push(round(correct + unique.length + 1, digits));
     const correctText = `${numberText(round(correct, digits), digits)}${unit ? ` ${unit}` : ''}`;
     const options = shuffle(unique.slice(0, 4).map(value => `${numberText(value, digits)}${unit ? ` ${unit}` : ''}`), rng);
-    return { id, lesson, topic, prompt, options, answer: options.indexOf(correctText), explanation };
+    return { id, lesson, topic, prompt, options, answer: options.indexOf(correctText), explanation, family };
+  }
+
+  function textMcq({ id, lesson, topic, prompt, correct, distractors, explanation, rng, family }) {
+    const options = shuffle([correct, ...distractors], rng);
+    return { id, lesson, topic, prompt, options, answer: options.indexOf(correct), explanation, family };
   }
 
   function mcqForLesson(lesson, variant, rng) {
@@ -139,13 +144,16 @@
         });
       }
       if (equationType === 4) {
-        const travelsPositive = variant % 2 === 0;
+        const group = Math.floor(variant / 10);
+        const travelsPositive = group % 2 === 0;
         const sign = travelsPositive ? '−' : '+';
+        const omegaFactor = 4 + 2 * group;
+        const waveFactor = 1 + group;
         const options = shuffle(['theo chiều dương Ox', 'theo chiều âm Ox', 'không truyền, chỉ dao động tại chỗ', 'theo phương vuông góc Ox'], rng);
         const correct = travelsPositive ? 'theo chiều dương Ox' : 'theo chiều âm Ox';
         return {
           id, lesson, topic,
-          prompt: `Sóng được viết ở dạng u = A cos(ωt ${sign} kx + φ), với ω > 0 và k > 0. Sóng truyền`,
+          prompt: `Sóng có phương trình u = A cos(${omegaFactor}πt ${sign} ${waveFactor}πx + φ), với x tăng theo trục Ox. Sóng truyền`,
           options, answer: options.indexOf(correct),
           explanation: `Dạng ωt − kx + φ truyền theo chiều dương Ox; dạng ωt + kx + φ truyền theo chiều âm Ox.`
         };
@@ -170,7 +178,7 @@
         });
       }
       if (equationType === 7) {
-        const waveNumberFactor = [0.25, 0.4, 0.5, 0.8, 1][variant % 5];
+        const waveNumberFactor = [0.25, 0.4, 0.5, 0.8, 1][Math.floor(variant / 10) % 5];
         const correct = 2 / waveNumberFactor;
         return numericMcq({
           id, lesson, topic,
@@ -201,43 +209,118 @@
       });
     }
     if (lesson === 9) {
-      const options = shuffle(['sóng âm truyền trong không khí', 'sóng trên dây đàn căng', 'sóng trên mặt nước trong mô hình đơn giản', 'sóng điện từ'], rng);
-      const correct = 'sóng âm truyền trong không khí';
-      return { id, lesson, topic, prompt: 'Ví dụ điển hình của sóng dọc là', options, answer: options.indexOf(correct), explanation: 'Trong không khí, các phần tử dao động theo phương truyền sóng, tạo các vùng nén và dãn.' };
+      const type = variant % 10;
+      const group = Math.floor((variant - 1) / 10);
+      if (type === 0) return textMcq({ id, lesson, topic, family: 'longitudinal-example', prompt: ['Trường hợp nào là sóng dọc?', 'Dao động nào tạo ra sóng dọc?', 'Ví dụ nào có phương dao động trùng phương truyền?'][group], correct: ['sóng âm trong không khí', 'sóng nén truyền dọc một lò xo', 'sóng âm trong nước'][group], distractors: ['sóng trên dây căng', 'sóng điện từ', 'sóng ánh sáng'], explanation: 'Sóng dọc có phần tử môi trường dao động theo phương truyền sóng.', rng });
+      if (type === 1) return textMcq({ id, lesson, topic, family: 'transverse-example', prompt: ['Ví dụ điển hình của sóng ngang là', 'Trường hợp nào có phương dao động vuông góc phương truyền?', 'Trong các hiện tượng sau, đâu là sóng ngang?'][group], correct: ['sóng trên sợi dây căng', 'sóng điện từ', 'sóng trên dây khi đầu dây dao động vuông góc dây'][group], distractors: ['sóng âm trong không khí', 'sóng nén trong lò xo', 'sóng âm trong nước'], explanation: 'Sóng ngang có phương dao động vuông góc phương truyền.', rng });
+      if (type === 2) return textMcq({ id, lesson, topic, family: 'mechanical-medium', prompt: ['Sóng cơ không truyền được trong', 'Môi trường nào không thể truyền sóng cơ?', 'Khi bỏ nguồn âm vào môi trường nào thì âm không truyền đi?'][group], correct: 'chân không', distractors: ['chất rắn', 'chất lỏng', 'chất khí'], explanation: 'Sóng cơ cần môi trường vật chất để truyền.', rng });
+      if (type === 3) return textMcq({ id, lesson, topic, family: 'particle-motion', prompt: ['Một chiếc phao chỉ nhô lên hạ xuống khi sóng nước đi qua. Điều này chứng tỏ', 'Khi âm truyền từ loa tới tai, các phần tử không khí', 'Trong quá trình truyền sóng cơ, vật chất của môi trường'], correct: ['phần tử môi trường dao động quanh vị trí cân bằng, còn trạng thái và năng lượng truyền đi', 'chỉ dao động quanh vị trí cân bằng, không đi theo sóng tới tai', 'không bị chuyển dời theo sóng mà chỉ dao động cục bộ'][group], distractors: ['các phần tử đi cùng sóng', 'môi trường không nhận năng lượng', 'tốc độ phần tử luôn bằng tốc độ sóng'], explanation: 'Sóng truyền trạng thái dao động và năng lượng; phần tử chỉ dao động quanh vị trí cân bằng.', rng });
+      if (type === 4) return textMcq({ id, lesson, topic, family: 'wave-speed-meaning', prompt: ['Tốc độ truyền sóng là', 'Đại lượng nào mô tả tốc độ lan truyền pha dao động?', 'Trong một môi trường, v của sóng cho biết'], correct: ['tốc độ lan truyền trạng thái dao động trong môi trường', 'tốc độ truyền pha của sóng', 'quãng đường trạng thái sóng truyền được trong một đơn vị thời gian'][group], distractors: ['tốc độ cực đại của phần tử', 'tốc độ chuyển động của nguồn', 'độ biến thiên biên độ'], explanation: 'Không đồng nhất tốc độ truyền sóng với tốc độ dao động của phần tử.', rng });
+      if (type === 5) {
+        const multiples = [1, 2, 3][group];
+        return textMcq({ id, lesson, topic, family: 'same-phase', prompt: `Hai điểm trên cùng phương truyền cách nhau ${multiples}λ dao động`, correct: 'cùng pha', distractors: ['ngược pha', 'vuông pha', 'lệch pha π/4'], explanation: `Δφ = 2πd/λ = ${2 * multiples}π nên hai điểm cùng pha.`, rng });
+      }
+      if (type === 6) {
+        const numerator = [1, 3, 5][group];
+        return textMcq({ id, lesson, topic, family: 'opposite-phase', prompt: `Hai điểm trên cùng phương truyền cách nhau ${numerator}λ/2 dao động`, correct: 'ngược pha', distractors: ['cùng pha', 'vuông pha', 'không có liên hệ pha'], explanation: 'Khoảng cách bằng một số lẻ lần λ/2 cho độ lệch pha là số lẻ lần π.', rng });
+      }
+      if (type === 7) {
+        const distance = 12 + 6 * group;
+        const speed = 3 + group;
+        return numericMcq({ id, lesson, topic, family: 'travel-time', prompt: `Sóng truyền quãng đường ${distance} m với tốc độ ${speed} m/s. Thời gian truyền là`, correct: distance / speed, unit: 's', digits: 1, factors: [2, 1 / 2, speed], explanation: 'Dùng t = s/v.', rng });
+      }
+      if (type === 8) {
+        const speed = 18 + 6 * group;
+        const frequency = 6 + 2 * group;
+        return numericMcq({ id, lesson, topic, family: 'wavelength-basic', prompt: `Sóng cơ có v = ${speed} m/s và f = ${frequency} Hz. Bước sóng là`, correct: speed / frequency, unit: 'm', digits: 2, factors: [2, 1 / 2, frequency], explanation: 'λ = v/f.', rng });
+      }
+      return textMcq({ id, lesson, topic, family: 'medium-change', prompt: ['Khi sóng đi sang môi trường khác, đại lượng nào do nguồn giữ nguyên?', 'Một sóng truyền qua mặt phân cách. Đại lượng không đổi là', 'Đổi môi trường truyền nhưng giữ nguyên nguồn, đại lượng nào không đổi?'][group], correct: 'tần số', distractors: ['tốc độ', 'bước sóng', 'cả tốc độ và bước sóng'], explanation: 'Tần số do nguồn quyết định; v và λ có thể thay đổi.', rng });
     }
     if (lesson === 10) {
-      const cycles = 5 + variant % 5;
-      const milliseconds = cycles * (2 + variant % 3);
-      const correct = cycles / (milliseconds / 1000);
-      return numericMcq({ id, lesson, topic, prompt: `Trên màn hình, ${cycles} chu kì âm chiếm ${milliseconds} ms. Tần số âm là`, correct, unit: 'Hz', digits: 0, factors: [1 / 1000, 1 / 2, 2], explanation: `Đổi ${milliseconds} ms = ${milliseconds / 1000} s; f = N/Δt = ${numberText(correct, 0)} Hz.`, rng });
+      const type = variant % 8;
+      const occurrence = Math.floor((variant - 1) / 8);
+      const boxes = 2 + (variant + occurrence) % 5;
+      const timeDiv = [0.2, 0.5, 1][(variant + occurrence) % 3];
+      if (type === 0) { const periodMs = boxes * timeDiv; return numericMcq({ id, lesson, topic, family: 'scope-grid', prompt: `Trên dao động kí, một chu kì chiếm ${boxes} ô; TIME/DIV = ${numberText(timeDiv, 1)} ms/ô. Tần số âm là`, correct: 1000 / periodMs, unit: 'Hz', digits: 0, factors: [2, 1 / 2, 1000], explanation: `T = ${boxes}·${numberText(timeDiv, 1)} = ${numberText(periodMs, 1)} ms; f = 1000/T(ms).`, rng }); }
+      if (type === 1) { const cycles = 4 + (variant + occurrence) % 6; const durationMs = cycles * (2 + (variant + occurrence) % 4); return numericMcq({ id, lesson, topic, family: 'cycles-time', prompt: `Dao động kí ghi được ${cycles} chu kì trong ${durationMs} ms. Tần số tín hiệu bằng`, correct: cycles * 1000 / durationMs, unit: 'Hz', digits: 0, factors: [2, 1 / 2, 1000], explanation: 'f = N/Δt, nhớ đổi ms sang s.', rng }); }
+      if (type === 2) { const frequency = 200 + 100 * (variant % 7); return numericMcq({ id, lesson, topic, family: 'period-from-frequency', prompt: `Âm có tần số ${frequency} Hz. Chu kì hiển thị trên dao động kí là`, correct: 1000 / frequency, unit: 'ms', digits: 2, factors: [2, 1 / 2, 1000], explanation: 'T(ms) = 1000/f(Hz).', rng }); }
+      if (type === 3) return textMcq({ id, lesson, topic, family: 'scope-principle', prompt: ['Muốn đo tần số âm bằng dao động kí, trước hết cần xác định', 'Cơ sở để suy ra tần số từ màn hình dao động kí là hệ thức', 'Sau khi đo được chu kì T trên màn hình, tần số được tính bằng', 'Để giảm sai số khi đọc dao động kí, nên đo thời gian của'][occurrence], correct: ['thời gian của một chu kì', 'f = 1/T', 'f = 1/T', 'nhiều chu kì rồi chia cho số chu kì'][occurrence], distractors: ['biên độ cực đại', 'f = 2πT', 'v = f/T'], explanation: 'Đo chu kì theo trục thời gian rồi dùng f = 1/T.', rng });
+      if (type === 4) { const frames = 8 + variant % 7; const duration = 0.01 * (2 + variant % 4); return numericMcq({ id, lesson, topic, family: 'sample-count', prompt: `Tín hiệu lặp lại ${frames} lần trong ${numberText(duration, 2)} s. Tần số gần nhất là`, correct: frames / duration, unit: 'Hz', digits: 0, factors: [2, 1 / 2, 10], explanation: 'f = N/Δt.', rng }); }
+      if (type === 5) { const cycles = 3 + variant % 5; return textMcq({ id, lesson, topic, family: 'peak-count', prompt: `Một đoạn đồ thị từ đỉnh thứ nhất đến đỉnh thứ ${cycles + 1} chứa bao nhiêu chu kì?`, correct: `${cycles} chu kì`, distractors: [`${cycles + 1} chu kì`, `${cycles - 1} chu kì`, `${cycles + 2} chu kì`], explanation: 'N+1 đỉnh liên tiếp tạo N khoảng đỉnh–đỉnh, tức N chu kì.', rng }); }
+      if (type === 6) { const wavelength = 0.4 + 0.1 * (variant % 5); const period = 0.1 + 0.05 * (variant % 4); return numericMcq({ id, lesson, topic, family: 'two-graphs-speed', prompt: `Từ đồ thị u–x đọc được λ = ${numberText(wavelength, 1)} m, từ đồ thị u–t đọc được T = ${numberText(period, 2)} s. Tốc độ sóng là`, correct: wavelength / period, unit: 'm/s', digits: 2, factors: [2, 1 / 2, period], explanation: 'v = λ/T.', rng }); }
+      const durationMs = 1 + 0.5 * (variant % 6); return numericMcq({ id, lesson, topic, family: 'milliseconds', prompt: `Khoảng thời gian giữa hai đỉnh liên tiếp là ${numberText(durationMs, 1)} ms. Tần số âm bằng`, correct: 1000 / durationMs, unit: 'Hz', digits: 1, factors: [2, 1 / 2, 1000], explanation: 'Hai đỉnh liên tiếp cách nhau một chu kì.', rng });
     }
     if (lesson === 11) {
-      const frequencyMHz = 75 + 25 * (variant % 6);
-      const correct = 300 / frequencyMHz;
-      return numericMcq({ id, lesson, topic, prompt: `Sóng vô tuyến có tần số ${frequencyMHz} MHz trong chân không. Bước sóng bằng`, correct, unit: 'm', digits: 2, factors: [2, 1 / 2, 1000], explanation: `Với c = 3·10⁸ m/s và f tính theo MHz, λ = 300/f(MHz) = ${numberText(correct)} m.`, rng });
+      const type = variant % 10;
+      const group = Math.floor((variant - 1) / 10);
+      if (type === 0) { const frequencyMHz = 80 + 20 * variant; return numericMcq({ id, lesson, topic, family: 'em-wavelength', prompt: `Sóng vô tuyến có f = ${frequencyMHz} MHz trong chân không. Bước sóng là`, correct: 300 / frequencyMHz, unit: 'm', digits: 2, factors: [2, 1 / 2, 1000], explanation: 'λ(m) = 300/f(MHz).', rng }); }
+      if (type === 1) { const wavelength = [0.5, 0.6, 0.75][group]; return numericMcq({ id, lesson, topic, family: 'em-frequency', prompt: `Bức xạ điện từ trong chân không có λ = ${numberText(wavelength, 2)} m. Tần số bằng`, correct: 300 / wavelength, unit: 'MHz', digits: 0, factors: [2, 1 / 2, 1000], explanation: 'f(MHz) = 300/λ(m).', rng }); }
+      if (type === 2) return textMcq({ id, lesson, topic, family: 'em-spectrum-order', prompt: ['Thứ tự bước sóng giảm dần đúng là', 'Xếp theo tần số tăng dần, thứ tự đúng là', 'Bức xạ nào có bước sóng lớn hơn ánh sáng nhìn thấy?'][group], correct: ['sóng vô tuyến → hồng ngoại → ánh sáng nhìn thấy → tử ngoại → tia X → gamma', 'sóng vô tuyến → hồng ngoại → ánh sáng nhìn thấy → tử ngoại → tia X → gamma', 'tia hồng ngoại'][group], distractors: ['gamma → tia X → tử ngoại → ánh sáng nhìn thấy → hồng ngoại → vô tuyến', 'tử ngoại → hồng ngoại → vô tuyến → tia X', 'tia gamma'], explanation: 'Trong chân không c = fλ; tần số tăng thì bước sóng giảm.', rng });
+      if (type === 3) return textMcq({ id, lesson, topic, family: 'em-property', prompt: ['Phát biểu đúng về sóng điện từ là', 'Trong chân không, mọi sóng điện từ', 'Sóng điện từ có thể xảy ra hiện tượng nào?'][group], correct: ['là sóng ngang và truyền được trong chân không', 'truyền với cùng tốc độ c', 'phản xạ và khúc xạ'][group], distractors: ['là sóng dọc', 'không mang năng lượng', 'chỉ truyền trong vật chất'], explanation: 'Sóng điện từ là sóng ngang, mang năng lượng, truyền được trong chân không và có thể phản xạ, khúc xạ.', rng });
+      if (type === 4) return textMcq({ id, lesson, topic, family: 'em-application', prompt: ['Bức xạ nổi bật với tác dụng nhiệt, dùng trong điều khiển từ xa là', 'Bức xạ dùng chụp X-quang là', 'Bức xạ thường dùng khử trùng là'][group], correct: ['tia hồng ngoại', 'tia X', 'tia tử ngoại'][group], distractors: ['sóng âm', 'sóng nước', 'tia gamma'], explanation: 'Mỗi vùng phổ có ứng dụng đặc trưng.', rng });
+      if (type === 5) { const heightKm = 30000 + 3000 * variant; return numericMcq({ id, lesson, topic, family: 'satellite-roundtrip', prompt: `Tín hiệu vô tuyến truyền thẳng tới vệ tinh cao ${heightKm} km rồi phản xạ về. Thời gian khứ hồi gần nhất là`, correct: 2 * heightKm * 1000 / 3e8, unit: 's', digits: 3, factors: [1 / 2, 2, 1000], explanation: 'Tổng đường đi là 2h; t = 2h/c.', rng }); }
+      if (type === 6) return textMcq({ id, lesson, topic, family: 'visible-range', prompt: `Bức xạ có bước sóng ${[0.45, 0.55, 0.65][group]} μm thuộc vùng`, correct: 'ánh sáng nhìn thấy', distractors: ['tia X', 'sóng vô tuyến', 'tia gamma'], explanation: 'Vùng nhìn thấy xấp xỉ 0,38–0,76 μm.', rng });
+      if (type === 7) return textMcq({ id, lesson, topic, family: 'laser', prompt: ['Đặc điểm nổi bật của chùm laser là', 'So với ánh sáng thường, laser có', 'Trong các nhận định sau, nhận định đúng về laser là'][group], correct: ['tính đơn sắc, định hướng và kết hợp cao', 'độ định hướng cao và mật độ năng lượng lớn', 'chùm sáng hẹp, gần đơn sắc'][group], distractors: ['luôn an toàn cho mắt', 'là sóng âm', 'chỉ truyền trong chân không'], explanation: 'Laser có tính đơn sắc, kết hợp và định hướng cao.', rng });
+      if (type === 8) return textMcq({ id, lesson, topic, family: 'em-transverse-vectors', prompt: ['Trong sóng điện từ, vectơ điện trường và từ trường', 'Sóng điện từ là sóng ngang vì', 'Ba phương E, B và phương truyền sóng'], correct: ['vuông góc nhau và cùng vuông góc phương truyền', 'E và B dao động vuông góc phương truyền', 'đôi một vuông góc'][group], distractors: ['luôn song song', 'cùng phương truyền', 'không có liên hệ'], explanation: 'E ⟂ B và cả hai vuông góc phương truyền.', rng });
+      return textMcq({ id, lesson, topic, family: 'vacuum-speed', prompt: ['Tốc độ sóng điện từ trong chân không gần bằng', 'Đại lượng c trong hệ thức c = fλ có giá trị', 'Sóng FM và tia X trong chân không có'][group], correct: ['3·10⁸ m/s', '3·10⁸ m/s', 'cùng tốc độ 3·10⁸ m/s'][group], distractors: ['340 m/s', '3·10⁶ m/s', 'tốc độ phụ thuộc tần số'], explanation: 'Mọi sóng điện từ truyền trong chân không với tốc độ c.', rng });
     }
     if (lesson === 12) {
-      const k = 1 + variant % 4;
-      const wavelength = 2 + variant % 3;
-      const correct = k * wavelength;
-      return numericMcq({ id, lesson, topic, prompt: `Hai nguồn kết hợp đồng pha có λ = ${wavelength} cm. Điểm có hiệu đường đi bằng bao nhiêu sau đây nằm trên cực đại bậc ${k}?`, correct, unit: 'cm', digits: 0, factors: [0.5, 1.5, 2], explanation: `Nguồn đồng pha cho cực đại khi |d₂ − d₁| = kλ = ${correct} cm.`, rng });
+      const type = variant % 10;
+      const group = Math.floor((variant - 1) / 10);
+      const k = 1 + (variant + group) % 5;
+      const wavelength = 1 + 0.5 * ((variant + 2 * group) % 5);
+      if (type === 0) return textMcq({ id, lesson, topic, family: 'coherent-sources', prompt: ['Hai nguồn kết hợp phải', 'Điều kiện để giao thoa ổn định là hai nguồn', 'Nguồn kết hợp là hai nguồn có'][group], correct: 'cùng tần số và có độ lệch pha không đổi theo thời gian', distractors: ['cùng biên độ bất kì', 'cùng vị trí', 'khác tần số'], explanation: 'Nguồn kết hợp có cùng tần số và hiệu pha không đổi.', rng });
+      if (type === 1) return numericMcq({ id, lesson, topic, family: 'water-maximum', prompt: `Hai nguồn đồng pha có λ = ${numberText(wavelength, 1)} cm. Hiệu đường đi của cực đại bậc ${k} là`, correct: k * wavelength, unit: 'cm', digits: 1, factors: [0.5, 1.5, 2], explanation: '|d₂ − d₁| = kλ.', rng });
+      if (type === 2) return numericMcq({ id, lesson, topic, family: 'water-minimum', prompt: `Hai nguồn đồng pha có λ = ${numberText(wavelength, 1)} cm. Hiệu đường đi của cực tiểu thứ ${k} là`, correct: (k - 0.5) * wavelength, unit: 'cm', digits: 2, factors: [0.5, 1.5, 2], explanation: 'Cực tiểu thứ k: |d₂ − d₁| = (k − 1/2)λ.', rng });
+      if (type === 3) { const diff = k * wavelength; return textMcq({ id, lesson, topic, family: 'classify-fringe', prompt: `Hai nguồn đồng pha, λ = ${numberText(wavelength, 1)} cm. Điểm M có |d₂ − d₁| = ${numberText(diff, 1)} cm nằm trên`, correct: `cực đại bậc ${k}`, distractors: [`cực tiểu thứ ${k}`, `cực đại bậc ${k + 1}`, 'đường trung trực duy nhất'], explanation: '|d₂ − d₁|/λ là số nguyên k nên M thuộc cực đại bậc k.', rng }); }
+      if (type === 4) { const lambdaUm = 0.4 + 0.05 * (variant % 6); const D = 1.2 + 0.2 * (variant % 5); const a = 0.8 + 0.1 * (variant % 4); const i = lambdaUm * D / a; return numericMcq({ id, lesson, topic, family: 'young-spacing', prompt: `Young: λ = ${numberText(lambdaUm, 2)} μm, D = ${numberText(D, 1)} m, a = ${numberText(a, 1)} mm. Khoảng vân là`, correct: i, unit: 'mm', digits: 2, factors: [2, 1 / 2, a], explanation: 'i(mm) = λ(μm)D(m)/a(mm).', rng }); }
+      if (type === 5) { const intervals = 4 + variant % 5; const span = 4.5 + 0.9 * (variant % 4); const a = 0.8 + 0.1 * (variant % 3); const D = 1.5 + 0.1 * (variant % 4); const spacing = span / intervals; return numericMcq({ id, lesson, topic, family: 'young-wavelength', prompt: `Young: khoảng cách giữa ${intervals + 1} vân sáng liên tiếp là ${numberText(span, 1)} mm, a = ${numberText(a, 1)} mm, D = ${numberText(D, 1)} m. λ bằng`, correct: spacing * a / D, unit: 'μm', digits: 2, factors: [intervals, 1 / intervals, 2], explanation: `Có ${intervals} khoảng vân; λ = ia/D.`, rng }); }
+      if (type === 6) { const spacing = 0.8 + 0.2 * (variant % 5); return numericMcq({ id, lesson, topic, family: 'bright-position', prompt: `Trong thí nghiệm Young có khoảng vân i = ${numberText(spacing, 1)} mm. Vân sáng bậc ${k} cách vân trung tâm`, correct: k * spacing, unit: 'mm', digits: 1, factors: [0.5, 1.5, 2], explanation: 'xₛ = ki.', rng }); }
+      if (type === 7) { const spacing = 0.6 + 0.2 * (variant % 5); return numericMcq({ id, lesson, topic, family: 'dark-position', prompt: `Young có i = ${numberText(spacing, 1)} mm. Vân tối thứ ${k} cách vân trung tâm`, correct: (k - 0.5) * spacing, unit: 'mm', digits: 1, factors: [0.5, 1.5, 2], explanation: 'xₜ = (k − 1/2)i.', rng }); }
+      if (type === 8) return textMcq({ id, lesson, topic, family: 'young-change', prompt: ['Nếu tăng D hai lần, giữ a và λ thì khoảng vân', 'Nếu tăng a hai lần, giữ D và λ thì khoảng vân', 'Nếu đồng thời D giảm hai lần và a tăng hai lần thì khoảng vân'][group], correct: ['tăng hai lần', 'giảm hai lần', 'giảm bốn lần'][group], distractors: ['không đổi', 'tăng bốn lần', 'giảm tám lần'], explanation: 'i = λD/a.', rng });
+      return textMcq({ id, lesson, topic, family: 'wave-evidence', prompt: ['Giao thoa ánh sáng chứng tỏ ánh sáng', 'Các vân sáng tối xen kẽ trong thí nghiệm Young là bằng chứng của', 'Hiện tượng giao thoa tuân theo'][group], correct: ['có tính chất sóng', 'tính chất sóng của ánh sáng', 'nguyên lí chồng chất sóng'][group], distractors: ['chỉ có tính hạt', 'là sóng dọc', 'không mang năng lượng'], explanation: 'Giao thoa là hiện tượng đặc trưng của sóng.', rng });
     }
     if (lesson === 13) {
-      const length = 0.8 + 0.2 * (variant % 4);
-      const loops = 2 + variant % 4;
-      const speed = 40 + 10 * (variant % 5);
-      const correct = loops * speed / (2 * length);
-      return numericMcq({ id, lesson, topic, prompt: `Dây dài ${numberText(length, 1)} m, hai đầu cố định, có ${loops} bó sóng. Tốc độ truyền sóng ${speed} m/s. Tần số là`, correct, unit: 'Hz', digits: 1, factors: [1 / 2, 2, 4], explanation: `Với ${loops} bó: L = nλ/2 và f = nv/(2L) = ${numberText(correct, 1)} Hz.`, rng });
+      const type = variant % 10;
+      const loops = 2 + variant % 6;
+      const length = 0.8 + 0.2 * (variant % 5);
+      const speed = 40 + 10 * (variant % 6);
+      if (type === 0) return textMcq({ id, lesson, topic, family: 'node-distance', prompt: ['Khoảng cách giữa hai nút liên tiếp bằng', 'Khoảng cách giữa hai bụng liên tiếp bằng', 'Khoảng cách từ một nút tới bụng gần nhất bằng'][Math.floor((variant - 1) / 10)], correct: ['λ/2', 'λ/2', 'λ/4'][Math.floor((variant - 1) / 10)], distractors: ['λ', '2λ', '3λ/4'], explanation: 'Nút–nút và bụng–bụng là λ/2; nút–bụng gần nhất là λ/4.', rng });
+      if (type === 1) return numericMcq({ id, lesson, topic, family: 'fixed-fixed-frequency', prompt: `Dây hai đầu cố định dài ${numberText(length, 1)} m có ${loops} bó, v = ${speed} m/s. Tần số là`, correct: loops * speed / (2 * length), unit: 'Hz', digits: 1, factors: [0.5, 2, loops], explanation: 'L = nλ/2; f = nv/(2L).', rng });
+      if (type === 2) return numericMcq({ id, lesson, topic, family: 'wavelength-from-loops', prompt: `Dây hai đầu cố định dài ${numberText(length, 1)} m hình thành ${loops} bó sóng. Bước sóng bằng`, correct: 2 * length / loops, unit: 'm', digits: 2, factors: [0.5, 2, loops], explanation: 'L = nλ/2 nên λ = 2L/n.', rng });
+      if (type === 3) return textMcq({ id, lesson, topic, family: 'count-nodes', prompt: `Dây hai đầu cố định có ${loops} bụng. Số nút kể cả hai đầu là`, correct: `${loops + 1} nút`, distractors: [`${loops} nút`, `${loops - 1} nút`, `${loops + 2} nút`], explanation: 'n bó (n bụng) có n + 1 nút.', rng });
+      if (type === 4) return textMcq({ id, lesson, topic, family: 'standing-origin', prompt: ['Sóng dừng trên dây hình thành do', 'Hai sóng tạo sóng dừng phải', 'Hiện tượng tạo nút và bụng cố định là kết quả của'][Math.floor((variant - 1) / 10)], correct: ['giao thoa giữa sóng tới và sóng phản xạ truyền ngược chiều', 'cùng tần số, cùng phương và truyền ngược chiều', 'giao thoa của hai sóng ngược chiều'][Math.floor((variant - 1) / 10)], distractors: ['hai sóng khác tần số', 'khúc xạ', 'sóng chỉ truyền một chiều'], explanation: 'Sóng dừng là giao thoa của hai sóng cùng tần số truyền ngược chiều.', rng });
+      if (type === 5) return textMcq({ id, lesson, topic, family: 'boundary-condition', prompt: ['Điều kiện sóng dừng với hai đầu cố định là', 'Với một đầu cố định, một đầu tự do, chiều dài dây thỏa', 'Đầu cố định của dây là'][Math.floor((variant - 1) / 10)], correct: ['L = nλ/2', 'L = (2n + 1)λ/4', 'một nút sóng'][Math.floor((variant - 1) / 10)], distractors: ['L = nλ', 'đầu cố định là bụng', 'L = (2n + 1)λ/2'], explanation: 'Điều kiện biên quyết định dãy mode đứng.', rng });
+      if (type === 6) { const fundamental = 10 + 2 * variant; return numericMcq({ id, lesson, topic, family: 'successive-resonance-string', prompt: `Hai tần số cộng hưởng liên tiếp của dây hai đầu cố định là ${fundamental * 3} Hz và ${fundamental * 4} Hz. Tần số cơ bản bằng`, correct: fundamental, unit: 'Hz', digits: 0, factors: [2, 3, 4], explanation: 'Các mode liên tiếp cách nhau đúng f₁.', rng }); }
+      if (type === 7) return numericMcq({ id, lesson, topic, family: 'speed-from-nodes', prompt: `Dây dài ${numberText(length, 1)} m có ${loops + 1} nút kể cả hai đầu, dao động ở f = ${Math.round(speed * loops / (2 * length))} Hz. Tốc độ sóng gần nhất là`, correct: speed, unit: 'm/s', digits: 0, factors: [0.5, 2, loops], explanation: `Có ${loops} bó; v = 2Lf/n.`, rng });
+      if (type === 8) return textMcq({ id, lesson, topic, family: 'point-identification', prompt: ['Điểm luôn đứng yên trên dây có sóng dừng gọi là', 'Điểm dao động với biên độ cực đại gọi là', 'Đầu tự do lí tưởng là'][Math.floor((variant - 1) / 10)], correct: ['nút sóng', 'bụng sóng', 'bụng sóng'][Math.floor((variant - 1) / 10)], distractors: ['cực đại giao thoa', 'điểm phản xạ', 'nguồn kết hợp'], explanation: 'Nút có biên độ bằng 0; bụng có biên độ cực đại.', rng });
+      const nextLoops = loops + 1; return numericMcq({ id, lesson, topic, family: 'next-mode', prompt: `Dây hai đầu cố định đang có ${loops} bó ở tần số ${loops * 20} Hz. Giữ v và L, tần số để có ${nextLoops} bó là`, correct: nextLoops * 20, unit: 'Hz', digits: 0, factors: [0.5, 2, loops], explanation: 'Với v và L cố định, fₙ tỉ lệ với số bó n.', rng });
     }
     if (lesson === 14) {
-      const fraction = [0.25, 0.5, 0.75, 1][variant % 4];
-      const correct = TWO_PI * fraction;
-      return numericMcq({ id, lesson, topic, prompt: `Hai điểm trên cùng phương truyền sóng cách nhau ${fraction}λ. Độ lệch pha của chúng là`, correct, unit: 'rad', digits: 2, factors: [1 / 2, 2, 1 / TWO_PI], explanation: `Δφ = 2πd/λ = ${numberText(correct)} rad.`, rng });
+      const type = variant % 8;
+      const occurrence = Math.floor((variant - 1) / 8);
+      const fraction = [0.25, 0.5, 0.75, 1][(variant + occurrence) % 4];
+      if (type === 0) return numericMcq({ id, lesson, topic, family: 'phase-distance', prompt: `Hai điểm trên cùng phương truyền cách nhau ${fraction}λ. Độ lệch pha là`, correct: TWO_PI * fraction, unit: 'rad', digits: 2, factors: [0.5, 2, 1 / TWO_PI], explanation: 'Δφ = 2πd/λ.', rng });
+      if (type === 1) { const speed = 1.2 + 0.3 * (variant % 5); const period = 0.2 + 0.1 * (variant % 4); return numericMcq({ id, lesson, topic, family: 'graph-speed', prompt: `Từ đồ thị đọc được λ = ${numberText(speed * period, 2)} m và T = ${numberText(period, 1)} s. Tốc độ sóng bằng`, correct: speed, unit: 'm/s', digits: 1, factors: [0.5, 2, period], explanation: 'v = λ/T.', rng }); }
+      if (type === 2) { const distance = 12 + 3 * (variant % 7); const wavelength = 3 + variant % 4; return numericMcq({ id, lesson, topic, family: 'period-count', prompt: `Sóng truyền từ M đến N cách nhau ${distance} m, λ = ${wavelength} m. Thời gian truyền bằng bao nhiêu chu kì?`, correct: distance / wavelength, unit: 'T', digits: 1, factors: [0.5, 2, wavelength], explanation: 'Trong một chu kì sóng truyền được một bước sóng, nên số chu kì là d/λ.', rng }); }
+      if (type === 3) { const lambdaUm = 0.45 + 0.05 * (variant % 5); const a = 0.8 + 0.1 * (variant % 4); const D = 1.4 + 0.2 * (variant % 4); const intervals = 5 + variant % 5; const span = intervals * lambdaUm * D / a; return numericMcq({ id, lesson, topic, family: 'young-from-span', prompt: `Young: ${intervals + 1} vân sáng liên tiếp trải trên ${numberText(span, 2)} mm, a = ${numberText(a, 1)} mm, D = ${numberText(D, 1)} m. λ bằng`, correct: lambdaUm, unit: 'μm', digits: 2, factors: [0.5, 2, intervals], explanation: `Có ${intervals} khoảng vân; λ = ia/D.`, rng }); }
+      if (type === 4) { const initialOrder = 3 + (variant + occurrence) % 4; const finalOrder = initialOrder - 1; const deltaD = 0.4 + 0.1 * ((variant + occurrence) % 3); const initialD = finalOrder * deltaD / (initialOrder - finalOrder); return numericMcq({ id, lesson, topic, family: 'moving-screen', prompt: `Tại M ban đầu là vân sáng bậc ${initialOrder}. Dịch màn ra xa thêm ${numberText(deltaD, 1)} m, M thành vân sáng bậc ${finalOrder}. Khoảng cách ban đầu D là`, correct: initialD, unit: 'm', digits: 2, factors: [0.5, 2, initialOrder], explanation: 'Tại M cố định: kD không đổi; kD = k′(D + ΔD).', rng }); }
+      if (type === 5) { const length = 0.8 + 0.1 * ((variant + occurrence) % 6); const nodes = 5 + (variant + occurrence) % 4; const frequency = 40 + 5 * ((variant + occurrence) % 6); const loops = nodes - 1; return numericMcq({ id, lesson, topic, family: 'standing-speed', prompt: `Dây dài ${numberText(length, 1)} m có ${nodes} nút kể cả hai đầu, f = ${frequency} Hz. Tốc độ truyền sóng là`, correct: 2 * length * frequency / loops, unit: 'm/s', digits: 1, factors: [0.5, 2, loops], explanation: `Có ${loops} bó; v = 2Lf/n.`, rng }); }
+      if (type === 6) return textMcq({ id, lesson, topic, family: 'reflection-phase', prompt: ['Sóng phản xạ tại đầu cố định', 'Sóng phản xạ tại đầu tự do lí tưởng', 'Tại nút sóng, hai sóng thành phần', 'Tại bụng sóng, hai sóng thành phần'][occurrence], correct: ['ngược pha với sóng tới tại điểm phản xạ', 'cùng pha với sóng tới tại điểm phản xạ', 'luôn triệt tiêu nhau', 'luôn tăng cường nhau'][occurrence], distractors: ['luôn vuông pha', 'khác tần số', 'không có giao thoa'], explanation: 'Phản xạ ở đầu cố định đổi pha π; đầu tự do không đổi pha.', rng });
+      const wavelength = 0.8 + 0.2 * (variant % 5); return numericMcq({ id, lesson, topic, family: 'nearest-opposite-phase', prompt: `Sóng có λ = ${numberText(wavelength, 1)} m. Khoảng cách ngắn nhất giữa hai điểm ngược pha trên cùng phương truyền là`, correct: wavelength / 2, unit: 'm', digits: 2, factors: [0.5, 2, 4], explanation: 'Hai điểm ngược pha gần nhất cách nhau λ/2.', rng });
     }
-    const deltaCm = 12 + 2 * (variant % 6);
-    const frequency = 400 + 20 * (variant % 5);
-    const correct = 2 * (deltaCm / 100) * frequency;
-    return numericMcq({ id, lesson, topic, prompt: `Hai vị trí cộng hưởng liên tiếp trong ống khí cách nhau ${deltaCm} cm. Âm có tần số ${frequency} Hz. Tốc độ truyền âm là`, correct, unit: 'm/s', digits: 1, factors: [1 / 2, 2, 100], explanation: `λ = 2Δl = ${2 * deltaCm / 100} m; v = fλ = ${numberText(correct, 1)} m/s.`, rng });
+    const type = variant % 8;
+    const occurrence = Math.floor((variant - 1) / 8);
+    const deltaCm = 12 + 2 * (variant % 7);
+    const frequency = 400 + 20 * (variant % 6);
+    if (type === 0) return numericMcq({ id, lesson, topic, family: 'resonance-speed', prompt: `Hai vị trí cộng hưởng liên tiếp cách nhau ${deltaCm} cm; f = ${frequency} Hz. Tốc độ âm là`, correct: 2 * deltaCm / 100 * frequency, unit: 'm/s', digits: 1, factors: [0.5, 2, 100], explanation: 'λ = 2Δl; v = fλ.', rng });
+    if (type === 1) { const speed = 340; const time = 0.2 + 0.02 * ((variant + occurrence) % 8); return numericMcq({ id, lesson, topic, family: 'echo-distance', prompt: `Nghe tiếng vang sau ${numberText(time, 2)} s, lấy v = ${speed} m/s. Khoảng cách tới vật phản xạ là`, correct: speed * time / 2, unit: 'm', digits: 1, factors: [0.5, 2, speed], explanation: 'Âm đi và về nên d = vt/2.', rng }); }
+    if (type === 2) { const depth = 150 + 20 * ((variant + occurrence) % 8); const time = 2 * depth / 1500; return numericMcq({ id, lesson, topic, family: 'sonar-depth', prompt: `Tín hiệu sonar trở lại sau ${numberText(time, 3)} s, tốc độ âm trong nước 1500 m/s. Độ sâu là`, correct: depth, unit: 'm', digits: 0, factors: [0.5, 2, 1500], explanation: 'h = vt/2.', rng }); }
+    if (type === 3) return textMcq({ id, lesson, topic, family: 'resonance-principle', prompt: ['Trong ống cộng hưởng một đầu kín, hai vị trí cộng hưởng liên tiếp cách nhau', 'Cơ sở đo tốc độ âm bằng ống cộng hưởng là', 'Đầu kín của cột khí là', 'Đầu hở của cột khí gần đúng là'][occurrence], correct: ['λ/2', 'v = fλ và Δl = λ/2', 'nút dao động', 'bụng dao động'][occurrence], distractors: ['λ/4', '2λ', 'không có dao động'], explanation: 'Ống một đầu kín có các chiều dài cộng hưởng cách nhau λ/2.', rng });
+    if (type === 4) { const f1 = 150 + 20 * (variant % 5); const f2 = f1 + 100; return numericMcq({ id, lesson, topic, family: 'closed-tube-fundamental', prompt: `Ống khí một đầu kín có hai tần số cộng hưởng liên tiếp ${f1} Hz và ${f2} Hz. Tần số cơ bản là`, correct: (f2 - f1) / 2, unit: 'Hz', digits: 0, factors: [2, 0.5, 4], explanation: 'Ống một đầu kín có các mode lẻ; hai mode liên tiếp cách nhau 2f₀.', rng }); }
+    if (type === 5) { const length = 0.6 + 0.1 * (variant % 6); const speed = 330 + 5 * (variant % 5); return numericMcq({ id, lesson, topic, family: 'closed-tube-basic', prompt: `Ống một đầu kín dài ${numberText(length, 1)} m, tốc độ âm ${speed} m/s. Tần số cơ bản gần nhất là`, correct: speed / (4 * length), unit: 'Hz', digits: 1, factors: [2, 0.5, 4], explanation: 'Mode cơ bản ống kín–hở: L = λ/4, f = v/(4L).', rng }); }
+    if (type === 6) return textMcq({ id, lesson, topic, family: 'experiment-error', prompt: ['Đo nhiều lần rồi lấy trung bình nhằm', 'Khi tính v theo m/s từ chiều dài đo bằng cm cần', 'Hai lần cộng hưởng liên tiếp giúp xác định', 'Đại lượng nên giữ cố định trong một loạt đo cộng hưởng là'][occurrence], correct: ['giảm ảnh hưởng sai số ngẫu nhiên', 'đổi cm sang m', 'λ = 2(l₂ − l₁)', 'tần số của nguồn âm'][occurrence], distractors: ['loại bỏ mọi sai số', 'giữ nguyên cm', 'thay đổi đồng thời mọi đại lượng'], explanation: 'Thực hành cần đúng đơn vị và xử lí số liệu lặp.', rng });
+    const wavelength = 0.6 + 0.1 * (variant % 6); return numericMcq({ id, lesson, topic, family: 'resonance-gap', prompt: `Bước sóng âm trong ống là ${numberText(wavelength, 1)} m. Khoảng cách giữa hai vị trí cộng hưởng liên tiếp là`, correct: wavelength / 2, unit: 'm', digits: 2, factors: [0.5, 2, 4], explanation: 'Δl = λ/2.', rng });
   }
 
   function tfForLesson(lesson, variant) {
@@ -362,14 +445,17 @@
 
   const bank = buildBank();
 
-  function pickBalanced(pool, lessons, count, rng) {
+  function pickBalanced(pool, lessons, count, rng, excludedSourceIds = new Set()) {
     const selected = [];
-    const grouped = new Map(lessons.map(lesson => [lesson, shuffle(pool.filter(item => item.lesson === lesson), rng)]));
+    const grouped = new Map(lessons.map(lesson => [lesson, shuffle(pool.filter(item => item.lesson === lesson && !excludedSourceIds.has(item.sourceId || item.id)), rng)]));
+    const fallback = new Map(lessons.map(lesson => [lesson, shuffle(pool.filter(item => item.lesson === lesson && excludedSourceIds.has(item.sourceId || item.id)), rng)]));
     let cursor = 0;
     while (selected.length < count && cursor < count * lessons.length * 2) {
       const lesson = lessons[cursor % lessons.length];
       const items = grouped.get(lesson) || [];
+      const repeatedItems = fallback.get(lesson) || [];
       if (items.length) selected.push(items.shift());
+      else if (repeatedItems.length) selected.push(repeatedItems.shift());
       cursor += 1;
     }
     return selected;
@@ -379,23 +465,24 @@
     return items.map((item, index) => ({ ...item, sourceId: item.sourceId || item.id, id: `${prefix}-${index + 1}` }));
   }
 
-  function buildExam({ seed, id, code, title, subtitle, kind = 'fixed', lessons = Array.from({ length: 8 }, (_, index) => index + 8), mcqCount = 18, tfCount = 4, shortCount = 6, durationMinutes = 50 }) {
+  function buildExam({ seed, id, code, title, subtitle, kind = 'fixed', lessons = Array.from({ length: 8 }, (_, index) => index + 8), mcqCount = 18, tfCount = 4, shortCount = 6, durationMinutes = 50, excludeSourceIds = [] }) {
     const allowedLessons = [...new Set(lessons.map(Number))].filter(lesson => lesson >= 8 && lesson <= 15);
     if (!allowedLessons.length) throw new Error('Đề kiểm tra chỉ hỗ trợ Chương 2, Bài 8–15.');
     const rng = rngFrom(typeof seed === 'number' ? seed : hashString(seed));
+    const excluded = new Set(excludeSourceIds);
     return {
       id, code, title, subtitle, kind, durationMinutes,
       source: 'Cấu trúc tham chiếu từ 8 đề ảnh; câu hỏi được kiểm chứng và tự biên soạn theo cùng dạng.',
       atoms: 'Lấy π ≈ 3,14; tốc độ ánh sáng trong chân không c = 3·10⁸ m/s khi cần.',
-      multipleChoice: rekey(pickBalanced(bank.multipleChoice, allowedLessons, mcqCount, rng).map(question => {
+      multipleChoice: rekey(pickBalanced(bank.multipleChoice, allowedLessons, mcqCount, rng, excluded).map(question => {
         const options = shuffle(question.options.map((text, originalIndex) => ({ text, originalIndex })), rng);
         return { ...question, options: options.map(option => option.text), answer: options.findIndex(option => option.originalIndex === question.answer) };
       }), `${id}-m`),
-      trueFalse: rekey(pickBalanced(bank.trueFalse, allowedLessons, tfCount, rng).map(question => {
+      trueFalse: rekey(pickBalanced(bank.trueFalse, allowedLessons, tfCount, rng, excluded).map(question => {
         const statements = shuffle(question.statements.map((text, index) => ({ text, answer: question.answers[index], explanation: question.explanations[index] })), rng);
         return { ...question, statements: statements.map(item => item.text), answers: statements.map(item => item.answer), explanations: statements.map(item => item.explanation) };
       }), `${id}-t`),
-      shortAnswer: rekey(pickBalanced(bank.shortAnswer, allowedLessons, shortCount, rng), `${id}-s`)
+      shortAnswer: rekey(pickBalanced(bank.shortAnswer, allowedLessons, shortCount, rng, excluded), `${id}-s`)
     };
   }
 

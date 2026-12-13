@@ -3,7 +3,9 @@
 ## Tài liệu do người học cung cấp
 
 - 28 ảnh lý thuyết Chương 2 Sóng, tương ứng Bài 8–15 và trang in 32–59.
-- 32 ảnh HEIC của tám đề học kì, dùng để xác định cấu trúc 18–4–6, họ câu hỏi và cách trình bày.
+- 32 ảnh HEIC của tám đề học kì (`IMG_3935` đến `IMG_3967`, không có `IMG_3943`). Ngày 13/12/2026 đã rà lại từng ảnh để lập danh mục họ câu hỏi, không chỉ lấy cấu trúc 18–4–6.
+
+Các họ câu đã đối chiếu gồm: khái niệm và đại lượng sóng; đồ thị `u–x`, `u–t` và sự tịnh tiến dạng sóng; phương trình sóng; dao động kí và đo tần số; cường độ, phản xạ, tiếng vang; phổ điện từ và ứng dụng; giao thoa mặt nước; thí nghiệm Young, đếm vân và dịch màn; nút–bụng, điều kiện biên, tần số cộng hưởng liên tiếp; ống cộng hưởng và đo tốc độ âm.
 
 Các đoạn lý thuyết được diễn giải lại. Hình và đồ thị trong ứng dụng được vẽ mới. Ứng dụng không chép lại nguyên trang sách hoặc hình chụp đề.
 

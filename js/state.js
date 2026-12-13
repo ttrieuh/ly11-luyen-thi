@@ -51,7 +51,8 @@
         code: String((seed % 9000) + 1000),
         title: 'Đề luyện mới chống lặp',
         subtitle: 'Ưu tiên câu bạn chưa gặp gần đây',
-        kind: 'fresh'
+        kind: 'fresh',
+        excludeSourceIds: [...seenSet]
       });
       const overlap = overlapWithSeen(exam, seenSet);
       if (overlap < bestOverlap) {
@@ -105,17 +106,31 @@
     const mode = options.mode || 'mcq';
     const counts = mode === 'mixed' ? mixedCounts(total) : { mcqCount: total, tfCount: 0, shortCount: 0 };
     const counter = nextCounter();
-    return window.PhysicsExamData.buildExam({
-      seed: Date.now() + counter * 131,
-      id: `lesson-${counter}`,
-      code: lessons.join('-'),
-      title: `Kiểm tra ${lessons.length} bài đã chọn`,
-      subtitle: `Bài ${lessons.join(', ')} · ${mode === 'mixed' ? 'hỗn hợp 3 phần' : 'trắc nghiệm'}`,
-      kind: 'lesson',
-      lessons,
-      ...counts,
-      durationMinutes: Math.max(15, Math.round(total * 1.8))
-    });
+    const seenSet = new Set(read(KEYS.seen, []));
+    let bestExam = null;
+    let bestOverlap = Number.POSITIVE_INFINITY;
+    for (let attempt = 0; attempt < 18; attempt += 1) {
+      const seed = Date.now() + counter * 131 + attempt * 104729;
+      const exam = window.PhysicsExamData.buildExam({
+        seed,
+        id: `lesson-${counter}-${attempt}`,
+        code: lessons.join('-'),
+        title: `Kiểm tra ${lessons.length} bài đã chọn`,
+        subtitle: `Bài ${lessons.join(', ')} · ${mode === 'mixed' ? 'hỗn hợp 3 phần' : 'trắc nghiệm'} · ưu tiên câu mới`,
+        kind: 'lesson',
+        lessons,
+        excludeSourceIds: [...seenSet],
+        ...counts,
+        durationMinutes: Math.max(15, Math.round(total * 1.8))
+      });
+      const overlap = overlapWithSeen(exam, seenSet);
+      if (overlap < bestOverlap) {
+        bestExam = exam;
+        bestOverlap = overlap;
+      }
+      if (overlap === 0) break;
+    }
+    return bestExam;
   }
 
   function getMistakes() {
