@@ -1,249 +1,95 @@
-/* Công cụ học tập: Máy tính phân tử khối, phần trăm khối lượng và công thức đơn giản nhất. */
 (function () {
-  const ATOMIC_MASS = {
-    H: 1, Li: 7, C: 12, N: 14, O: 16, F: 19,
-    Na: 23, Mg: 24, Al: 27, Si: 28, P: 31, S: 32, Cl: 35.5,
-    K: 39, Ca: 40, Cr: 52, Mn: 55, Fe: 56, Cu: 64, Zn: 65,
-    Br: 80, Ag: 108, I: 127, Ba: 137
+  const panels = {
+    wave: `
+      <div class="tool-panel" data-tool-panel="wave">
+        <label>Tốc độ v (m/s)<input type="number" step="any" data-wave-v value="340"></label>
+        <label>Tần số f (Hz)<input type="number" step="any" data-wave-f value="440"></label>
+        <button class="button button--dark" type="button" data-calc-wave>Tính bước sóng</button>
+        <div class="tool-result" data-wave-result>λ = 0,773 m</div>
+      </div>`,
+    oscillator: `
+      <div class="tool-panel" data-tool-panel="oscillator" hidden>
+        <label>Biên độ A (cm)<input type="number" step="any" data-osc-a value="5"></label>
+        <label>Tần số f (Hz)<input type="number" step="any" data-osc-f value="2"></label>
+        <label>Li độ x (cm)<input type="number" step="any" data-osc-x value="3"></label>
+        <button class="button button--dark" type="button" data-calc-osc>Tính các đại lượng</button>
+        <div class="tool-result" data-osc-result>ω = 12,57 rad/s · vₘₐₓ = 62,83 cm/s</div>
+      </div>`,
+    standing: `
+      <div class="tool-panel" data-tool-panel="standing" hidden>
+        <label>Chiều dài L (m)<input type="number" step="any" data-stand-l value="1.2"></label>
+        <label>Tốc độ v (m/s)<input type="number" step="any" data-stand-v value="60"></label>
+        <label>Số bó sóng n<input type="number" min="1" step="1" data-stand-n value="3"></label>
+        <button class="button button--dark" type="button" data-calc-standing>Tính f và λ</button>
+        <div class="tool-result" data-stand-result>λ = 0,8 m · f = 75 Hz</div>
+      </div>`
   };
 
-  const SUBSCRIPT_MAP = {
-    '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4',
-    '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9'
-  };
-
-  function normalizeFormula(raw) {
-    return String(raw ?? '')
-      .trim()
-      .replace(/[₀-₉]/g, ch => SUBSCRIPT_MAP[ch] || ch)
-      .replace(/\s+/g, '');
+  function numberText(value, digits = 3) {
+    return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: digits }).format(value);
   }
 
-  function gcd(a, b) {
-    let x = Math.abs(a);
-    let y = Math.abs(b);
-    while (y > 1e-9) {
-      const t = y;
-      y = x % y;
-      x = t;
+  function positiveNumber(selector) {
+    const value = Number(document.querySelector(selector)?.value);
+    return Number.isFinite(value) && value > 0 ? value : null;
+  }
+
+  function render() {
+    const root = document.querySelector('#physics-tools');
+    root.innerHTML = `
+      <div class="tool-tabs"><button class="is-active" type="button" data-tool-tab="wave">Sóng</button><button type="button" data-tool-tab="oscillator">Dao động</button><button type="button" data-tool-tab="standing">Sóng dừng</button></div>
+      ${panels.wave}${panels.oscillator}${panels.standing}
+    `;
+  }
+
+  function activate(name) {
+    document.querySelectorAll('[data-tool-tab]').forEach(button => button.classList.toggle('is-active', button.dataset.toolTab === name));
+    document.querySelectorAll('[data-tool-panel]').forEach(panel => { panel.hidden = panel.dataset.toolPanel !== name; });
+  }
+
+  function calculateWave() {
+    const speed = positiveNumber('[data-wave-v]');
+    const frequency = positiveNumber('[data-wave-f]');
+    const result = document.querySelector('[data-wave-result]');
+    if (!speed || !frequency) { result.textContent = 'Nhập v và f lớn hơn 0.'; return; }
+    const wavelength = speed / frequency;
+    result.textContent = `λ = v/f = ${numberText(wavelength)} m · T = ${numberText(1 / frequency, 5)} s`;
+  }
+
+  function calculateOscillator() {
+    const amplitude = positiveNumber('[data-osc-a]');
+    const frequency = positiveNumber('[data-osc-f]');
+    const displacement = Number(document.querySelector('[data-osc-x]')?.value);
+    const result = document.querySelector('[data-osc-result]');
+    if (!amplitude || !frequency || !Number.isFinite(displacement) || Math.abs(displacement) > amplitude) {
+      result.textContent = 'Cần A, f > 0 và |x| ≤ A.';
+      return;
     }
-    return x;
+    const omega = 2 * Math.PI * frequency;
+    const maxSpeed = omega * amplitude;
+    const speed = omega * Math.sqrt(Math.max(0, amplitude ** 2 - displacement ** 2));
+    const acceleration = -(omega ** 2) * displacement;
+    result.textContent = `ω = ${numberText(omega)} rad/s · vₘₐₓ = ${numberText(maxSpeed)} cm/s · |v| = ${numberText(speed)} cm/s · a = ${numberText(acceleration)} cm/s²`;
   }
 
-  function parseSegment(segment) {
-    let i = 0;
-    const n = segment.length;
-
-    function readNumber(defaultVal = 1) {
-      const start = i;
-      while (i < n && /[0-9]/.test(segment[i])) i += 1;
-      if (i === start) return defaultVal;
-      return Number(segment.slice(start, i));
-    }
-
-    function parseGroup() {
-      const counts = {};
-      while (i < n) {
-        const ch = segment[i];
-        if (ch === ')' || ch === ']') {
-          i += 1;
-          return counts;
-        }
-        if (ch === '(' || ch === '[') {
-          i += 1;
-          const inner = parseGroup();
-          const mult = readNumber(1);
-          Object.entries(inner).forEach(([el, cnt]) => {
-            counts[el] = (counts[el] || 0) + cnt * mult;
-          });
-          continue;
-        }
-        if (/[A-Z]/.test(ch)) {
-          let sym = ch;
-          i += 1;
-          while (i < n && /[a-z]/.test(segment[i])) {
-            sym += segment[i];
-            i += 1;
-          }
-          if (!(sym in ATOMIC_MASS)) {
-            throw new Error(`Không nhận ra nguyên tố ${sym}`);
-          }
-          const cnt = readNumber(1);
-          counts[sym] = (counts[sym] || 0) + cnt;
-          continue;
-        }
-        throw new Error(`Kí tự không hợp lệ: "${ch}"`);
-      }
-      return counts;
-    }
-
-    const total = parseGroup();
-    if (i < n) throw new Error('Dấu ngoặc chưa khớp.');
-    return total;
+  function calculateStanding() {
+    const length = positiveNumber('[data-stand-l]');
+    const speed = positiveNumber('[data-stand-v]');
+    const loops = positiveNumber('[data-stand-n]');
+    const result = document.querySelector('[data-stand-result]');
+    if (!length || !speed || !loops || !Number.isInteger(loops)) { result.textContent = 'Nhập L, v > 0 và n là số nguyên dương.'; return; }
+    const wavelength = 2 * length / loops;
+    const frequency = speed / wavelength;
+    result.textContent = `λ = 2L/n = ${numberText(wavelength)} m · f = v/λ = ${numberText(frequency)} Hz`;
   }
 
-  function splitHydrateParts(formula) {
-    const parts = [];
-    let current = '';
-    for (let i = 0; i < formula.length; i += 1) {
-      const ch = formula[i];
-      const isDot = ch === '·' || ch === '*' || (ch === '.' && !(/[0-9]/.test(formula[i - 1] || '') && /[0-9]/.test(formula[i + 1] || '')));
-      if (isDot) {
-        parts.push(current);
-        current = '';
-      } else {
-        current += ch;
-      }
-    }
-    parts.push(current);
-    return parts;
+  function handleClick(event) {
+    const tab = event.target.closest('[data-tool-tab]');
+    if (tab) activate(tab.dataset.toolTab);
+    if (event.target.closest('[data-calc-wave]')) calculateWave();
+    if (event.target.closest('[data-calc-osc]')) calculateOscillator();
+    if (event.target.closest('[data-calc-standing]')) calculateStanding();
   }
 
-  function parseFormula(raw) {
-    const normalized = normalizeFormula(raw);
-    if (!normalized) return null;
-
-    const parts = splitHydrateParts(normalized);
-    if (parts.some(p => !p)) {
-      throw new Error('Công thức chưa đầy đủ quanh dấu chấm ngậm nước.');
-    }
-
-    const totals = {};
-    parts.forEach(part => {
-      const match = part.match(/^(\d+(?:[.,]\d+)?)(.*)$/);
-      let coef = 1;
-      let body = part;
-      if (match && match[2]) {
-        coef = Number(match[1].replace(',', '.'));
-        body = match[2];
-      }
-      const openCount = (body.match(/[([]/g) || []).length;
-      const closeCount = (body.match(/[)\]]/g) || []).length;
-      if (openCount !== closeCount) throw new Error('Dấu ngoặc đóng mở chưa khớp.');
-      const segCounts = parseSegment(body);
-      Object.entries(segCounts).forEach(([el, cnt]) => {
-        totals[el] = (totals[el] || 0) + cnt * coef;
-      });
-    });
-
-    let molarMass = 0;
-    let totalAtoms = 0;
-    let allIntegers = true;
-    const elements = Object.entries(totals).map(([symbol, count]) => {
-      const roundedCount = Math.round(count * 1000) / 1000;
-      if (!Number.isInteger(roundedCount)) allIntegers = false;
-      const mass = roundedCount * ATOMIC_MASS[symbol];
-      molarMass += mass;
-      totalAtoms += roundedCount;
-      return { symbol, count: roundedCount, mass };
-    });
-
-    elements.forEach(item => {
-      item.percent = molarMass > 0 ? (item.mass / molarMass) * 100 : 0;
-    });
-
-    let empirical = '';
-    if (allIntegers && elements.length > 0) {
-      const divisor = elements.reduce((acc, item) => gcd(acc, item.count), elements[0].count);
-      empirical = elements
-        .map(item => {
-          const n = item.count / divisor;
-          return n === 1 ? item.symbol : `${item.symbol}${n}`;
-        })
-        .join('');
-    }
-
-    return {
-      molarMass: Math.round(molarMass * 1000) / 1000,
-      totalAtoms: Math.round(totalAtoms * 1000) / 1000,
-      allIntegers,
-      empirical,
-      elements
-    };
-  }
-
-  function formatNum(value, decimals = 1) {
-    if (Number.isInteger(value)) return String(value);
-    return Number(value).toFixed(decimals).replace('.', ',');
-  }
-
-  function escapeHtml(value) {
-    return String(value ?? '')
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;');
-  }
-
-  function renderMolarCalculator(container) {
-    if (!container) return;
-    const examples = ['H₂SO₄', 'C₆H₁₂O₆', 'CuSO4·5H2O', 'Ca(OH)2', 'C₃H₉N'];
-    container.innerHTML = `
-      <section class="molar-calc" aria-labelledby="molar-calc-title">
-        <header class="molar-calc__head">
-          <div>
-            <p class="eyebrow">Công cụ tính nhanh</p>
-            <h2 id="molar-calc-title">Máy tính phân tử khối &amp; % khối lượng</h2>
-          </div>
-          <p>Nhập công thức hóa học (hỗ trợ ngoặc <code>()</code>, tinh thể ngậm nước <code>·</code> và chỉ số dưới).</p>
-        </header>
-        <div class="molar-calc__controls">
-          <label class="molar-calc__input">
-            <span>Công thức</span>
-            <input type="text" id="molar-formula-input" value="C6H12O6" placeholder="Ví dụ: CuSO4·5H2O hoặc Ca(OH)2" autocomplete="off">
-          </label>
-          <div class="molar-calc__examples" aria-label="Ví dụ nhanh">
-            ${examples.map(ex => `<button type="button" class="chip-btn" data-molar-sample="${escapeHtml(ex)}">${escapeHtml(ex)}</button>`).join('')}
-          </div>
-        </div>
-        <div id="molar-calc-output" class="molar-calc__output" aria-live="polite"></div>
-      </section>`;
-
-    const input = container.querySelector('#molar-formula-input');
-    const output = container.querySelector('#molar-calc-output');
-
-    function update() {
-      const raw = input.value;
-      if (!String(raw || '').trim()) {
-        output.innerHTML = '<p class="molar-calc__hint">Hãy nhập công thức để xem phân tử khối và phần trăm từng nguyên tố.</p>';
-        return;
-      }
-      try {
-        const res = parseFormula(raw);
-        if (!res) return;
-        const rows = res.elements.map(el => `
-          <tr>
-            <td><strong>${escapeHtml(el.symbol)}</strong></td>
-            <td>${formatNum(el.count, 2)}</td>
-            <td>${formatNum(el.mass, 2)}</td>
-            <td>${el.percent.toFixed(1).replace('.', ',')}%</td>
-          </tr>`).join('');
-        output.innerHTML = `
-          <div class="molar-summary">
-            <div><span>Phân tử khối (M)</span><strong>${formatNum(res.molarMass, 2)} g/mol</strong></div>
-            <div><span>Tổng số nguyên tử</span><strong>${formatNum(res.totalAtoms, 2)}</strong></div>
-            <div><span>CTĐGN</span><strong>${res.empirical ? escapeHtml(res.empirical) : '—'}</strong></div>
-          </div>
-          <div class="molar-table-wrap">
-            <table class="molar-table">
-              <thead><tr><th>Nguyên tố</th><th>Số nguyên tử</th><th>Khối lượng</th><th>% khối lượng</th></tr></thead>
-              <tbody>${rows}</tbody>
-            </table>
-          </div>`;
-      } catch (error) {
-        output.innerHTML = `<p class="molar-calc__error" role="alert">${escapeHtml(error.message)}</p>`;
-      }
-    }
-
-    input.addEventListener('input', update);
-    container.addEventListener('click', event => {
-      const sampleBtn = event.target.closest('[data-molar-sample]');
-      if (!sampleBtn) return;
-      input.value = sampleBtn.dataset.molarSample;
-      update();
-    });
-    update();
-  }
-
-  window.ChemTools = { renderMolarCalculator, parseFormula };
+  window.PhysicsTools = { render, handleClick };
 })();

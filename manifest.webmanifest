@@ -1,16 +1,13 @@
 {
-  "name": "Trạm Hóa 11",
-  "short_name": "Trạm Hóa",
-  "description": "Luyện đề Hóa học 11 Kết nối tri thức, phòng thi đấu lớp và sổ tay kiến thức.",
+  "name": "Trạm Lý 11 · Học kì I",
+  "short_name": "Trạm Lý 11",
+  "description": "Luyện đề và học Vật lí 11 học kì I — Kết nối tri thức",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#f3efe6",
-  "theme_color": "#f3efe6",
+  "background_color": "#f2efe7",
+  "theme_color": "#071a26",
   "icons": [
-    {
-      "src": "favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
-    }
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }

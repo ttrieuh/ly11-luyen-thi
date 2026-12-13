@@ -1,59 +1,61 @@
-/* Chấm điểm linh hoạt theo chuẩn 18–4–6, đề theo bài, đề hỗn hợp và ôn sổ lỗi. */
 (function () {
-  function normalizeShort(value) {
-    return String(value ?? '')
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, '')
-      .replace(',', '.');
+  function normalizeText(value) {
+    return String(value ?? '').trim().toLowerCase().replace(',', '.').replace(/\s+/g, ' ');
+  }
+
+  function firstNumber(value) {
+    const match = normalizeText(value).match(/[-+]?\d+(?:\.\d+)?/);
+    return match ? Number(match[0]) : null;
+  }
+
+  function shortMatches(value, accepted) {
+    const normalized = normalizeText(value);
+    if (!normalized) return false;
+    if (accepted.some(answer => normalizeText(answer) === normalized)) return true;
+    const numericValue = firstNumber(value);
+    if (!Number.isFinite(numericValue)) return false;
+    return accepted.some(answer => {
+      const numericAnswer = firstNumber(answer);
+      if (!Number.isFinite(numericAnswer)) return false;
+      const tolerance = Math.max(0.005, Math.abs(numericAnswer) * 0.005);
+      return Math.abs(numericValue - numericAnswer) <= tolerance;
+    });
   }
 
   function trueFalsePoints(correctCount) {
     return [0, 0.1, 0.25, 0.5, 1][correctCount] || 0;
   }
 
-  function lessonTitle(lessonNumber) {
-    const lessons = (window.CHEM_LESSONS && window.CHEM_LESSONS.lessons) || [];
-    const found = lessons.find(item => item.number === Number(lessonNumber));
-    return found ? found.title : `Bài ${lessonNumber}`;
+  function roundScore(value) {
+    return Math.round((value + Number.EPSILON) * 100) / 100;
   }
 
   function grade(exam, answers) {
-    const details = [];
-    const scoringMode = exam.scoringMode || 'standard';
-    const isLessonExam = scoringMode === 'lesson';
-    const isScaled = scoringMode === 'mixed' || scoringMode === 'adaptive';
-
     const mcqs = exam.multipleChoice || [];
     const tfs = exam.trueFalse || [];
     const shorts = exam.shortAnswer || [];
-
-    const totalWeight = mcqs.length * 1 + tfs.length * 4 + shorts.length * 1;
-    const scale = isScaled ? (totalWeight > 0 ? 10 / totalWeight : 0) : 1;
-
+    const maximumRaw = mcqs.length * 0.25 + tfs.length + shorts.length * 0.25;
+    const scale = maximumRaw > 0 ? 10 / maximumRaw : 0;
+    const details = [];
     let multipleChoiceScore = 0;
     let trueFalseScore = 0;
     let shortAnswerScore = 0;
 
-    const mcqUnitPoint = isLessonExam
-      ? 10 / Math.max(mcqs.length, 1)
-      : (isScaled ? 1 * scale : 0.25);
-
     mcqs.forEach((question, index) => {
       const selected = answers[question.id];
       const correct = Number(selected) === question.answer;
-      const points = correct ? Math.round(mcqUnitPoint * 100) / 100 : 0;
-      if (correct) multipleChoiceScore += mcqUnitPoint;
+      const points = correct ? 0.25 * scale : 0;
+      multipleChoiceScore += points;
       details.push({
         kind: 'mcq',
-        lesson: question.lesson || null,
-        section: isLessonExam && question.lesson ? `Bài ${question.lesson}` : 'Phần I',
+        section: 'Phần I',
         number: index + 1,
         question,
         correct,
         userAnswer: selected === undefined ? 'Chưa trả lời' : `${String.fromCharCode(65 + Number(selected))}. ${question.options[Number(selected)]}`,
         correctAnswer: `${String.fromCharCode(65 + question.answer)}. ${question.options[question.answer]}`,
-        points
+        explanation: question.explanation,
+        points: roundScore(points)
       });
     });
 
@@ -72,84 +74,68 @@
           explanation: question.explanations[statementIndex]
         };
       });
-      const rawPoints = isScaled ? trueFalsePoints(correctCount) * 4 * scale : trueFalsePoints(correctCount);
-      trueFalseScore += rawPoints;
+      const points = trueFalsePoints(correctCount) * scale;
+      trueFalseScore += points;
       details.push({
         kind: 'tf',
-        lesson: question.lesson || null,
         section: 'Phần II',
         number: index + 1,
         question,
         correct: correctCount === 4,
-        userAnswer: statementResults.map((item, i) => `${String.fromCharCode(97 + i)}) ${item.value === undefined ? '—' : item.value ? 'Đúng' : 'Sai'}`).join(' · '),
-        correctAnswer: question.answers.map((value, i) => `${String.fromCharCode(97 + i)}) ${value ? 'Đúng' : 'Sai'}`).join(' · '),
-        points: Math.round(rawPoints * 100) / 100,
         correctCount,
-        statementResults
+        statementResults,
+        userAnswer: `${correctCount}/4 ý đúng`,
+        correctAnswer: question.answers.map(value => value ? 'Đ' : 'S').join(' – '),
+        explanation: question.explanations.join(' '),
+        points: roundScore(points)
       });
     });
 
-    const shortUnitPoint = isScaled ? 1 * scale : 0.25;
     shorts.forEach((question, index) => {
       const value = answers[question.id] ?? '';
-      const normalized = normalizeShort(value);
-      const correct = question.accepted.some(answer => normalizeShort(answer) === normalized);
-      const points = correct ? Math.round(shortUnitPoint * 100) / 100 : 0;
-      if (correct) shortAnswerScore += shortUnitPoint;
+      const correct = shortMatches(value, question.accepted || []);
+      const points = correct ? 0.25 * scale : 0;
+      shortAnswerScore += points;
       details.push({
         kind: 'short',
-        lesson: question.lesson || null,
         section: 'Phần III',
         number: index + 1,
         question,
         correct,
         userAnswer: value || 'Chưa trả lời',
         correctAnswer: question.answerLabel,
-        points
+        explanation: question.explanation,
+        points: roundScore(points)
       });
     });
 
-    const total = multipleChoiceScore + trueFalseScore + shortAnswerScore;
-    const incorrect = details.filter(detail => !detail.correct);
-
-    const topicCounts = {};
     const lessonCounts = {};
-    incorrect.forEach(detail => {
-      const topic = detail.question.topic || 'Kiến thức tổng hợp';
-      topicCounts[topic] = (topicCounts[topic] || 0) + 1;
-      if (detail.lesson) {
-        lessonCounts[detail.lesson] = (lessonCounts[detail.lesson] || 0) + 1;
-      }
+    details.filter(detail => !detail.correct).forEach(detail => {
+      const lesson = detail.question.lesson || 0;
+      lessonCounts[lesson] = (lessonCounts[lesson] || 0) + 1;
     });
-
-    const weakTopics = Object.entries(topicCounts)
-      .sort((a, b) => b[1] - a[1])
-      .map(([topic, count]) => ({ topic, count }));
-
     const weakLessons = Object.entries(lessonCounts)
       .sort((a, b) => b[1] - a[1])
-      .map(([lesson, count]) => ({
-        lesson: Number(lesson),
-        title: lessonTitle(lesson),
-        count
-      }));
+      .map(([lesson, count]) => ({ lesson: Number(lesson), count }));
+
+    const total = roundScore(multipleChoiceScore + trueFalseScore + shortAnswerScore);
+    const roundedMultipleChoice = roundScore(multipleChoiceScore);
+    const roundedTrueFalse = roundScore(trueFalseScore);
+    const roundedShortAnswer = roundScore(shortAnswerScore);
+    const roundingAdjustment = roundScore(total - roundedMultipleChoice - roundedTrueFalse - roundedShortAnswer);
 
     return {
-      total: Math.round(total * 100) / 100,
-      sections: {
-        multipleChoice: Math.round(multipleChoiceScore * 100) / 100,
-        trueFalse: Math.round(trueFalseScore * 100) / 100,
-        shortAnswer: Math.round(shortAnswerScore * 100) / 100
+      total,
+      parts: {
+        multipleChoice: roundedMultipleChoice,
+        trueFalse: roundedTrueFalse,
+        shortAnswer: roundScore(roundedShortAnswer + roundingAdjustment)
       },
-      scoringMode,
-      correctCount: details.filter(detail => detail.correct).length,
       details,
-      incorrect,
-      weakTopics,
-      weakLessons,
-      answeredCount: details.filter(detail => detail.userAnswer !== 'Chưa trả lời' && !detail.userAnswer.includes('—')).length
+      incorrect: details.filter(detail => !detail.correct),
+      weakLessons
     };
   }
 
-  window.ExamGrading = { grade };
+  window.ExamGrading = { grade, trueFalsePoints };
 })();

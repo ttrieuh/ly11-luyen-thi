@@ -1,50 +1,39 @@
-# Biến dạng đề thành vòng học
+# Nguồn nghiên cứu và giới hạn
 
-Trang luyện Hóa 11 nên mở rộng theo hai hướng đồng thời: **tăng ngân hàng lên 120 câu lựa chọn, thêm 8 nhóm đúng–sai và 12 câu trả lời ngắn**, nhưng vẫn khóa mọi câu vào đúng một trong sáu bài 7, 8, 10, 11, 12, 13; đồng thời biến mỗi lỗi thành một đường quay lại đúng dạng bài, quy trình giải và lượt làm lại. Các đề công khai lặp lại một cụm dạng tương đối ổn định—số oxi hóa sulfur, vai trò SO₂, chế độ H₂SO₄, nhóm chức/IR, chọn phương pháp tách, CTĐGN–CTPT–MS, đồng phân và đồng đẳng—nên ngân hàng mới cần phủ biến thể của các quyết định này thay vì chỉ đổi số liệu. Tuy vậy, đây là **mẫu từ nguồn công khai, không phải thống kê tần suất chính thức toàn quốc**. Phạm vi Bài 11 trong bản trước phải sửa: ngoài chưng cất, chiết và kết tinh, **sắc kí cột cũng xuất hiện trong đề cương học kì và ngân hàng bài học**. Đề theo bài nên rút 12 câu cân bằng giữa các bài được chọn; đề cuối kì nên giữ cấu trúc 18 lựa chọn + 4 đúng–sai + 6 trả lời ngắn, với 18 câu lựa chọn phân đều ba câu mỗi bài và sáu câu ngắn đại diện đủ sáu bài. Phần “mẹo” chỉ có giá trị khi chỉ ra một quyết định hóa học kiểm chứng được; phần học nên dựa vào truy hồi, giãn cách, xen kẽ dạng và làm lại lỗi, không dựa vào đọc lại thụ động.
+## Tài liệu do người học cung cấp
 
-## Đề công khai hội tụ vào các quyết định cốt lõi
+- 28 ảnh lý thuyết Chương 2 Sóng, tương ứng Bài 8–15 và trang in 32–59.
+- 32 ảnh HEIC của tám đề học kì, dùng để xác định cấu trúc 18–4–6, họ câu hỏi và cách trình bày.
 
-Các bộ đề học kì I công khai không tạo thành một mẫu thống kê quốc gia, nhưng chúng cho thấy một **cụm dạng lặp lại đủ rõ để thiết kế ngân hàng luyện tập**. Tuyển tập 10 đề Kết nối tri thức của Loigiaihay đưa ngay ở các câu mở đầu những nội dung như cấu hình electron sulfur, tính chất vật lí, số oxi hóa, vai trò oxi hóa–khử và than hóa bởi H₂SO₄ đặc; các đề sau tiếp tục lặp thao tác pha loãng acid, nhận biết sulfate, sulfur–Hg và sản phẩm của phản ứng acid đặc ([Tuyển tập đề HK1](https://loigiaihay.com/de-thi-hoc-ki-1-hoa-11-ket-noi-tri-thuc-e34149.html)). Bộ 16 đề cuối kì của DeThi.edu.vn cũng bao gồm sơ cứu bỏng acid, muối sulfate, thụ động hóa và phản ứng sulfuric acid, cho thấy an toàn hóa học và điều kiện “loãng/đặc/nóng/nguội” không phải phần phụ ([16 đề cuối kì I](https://dethi.edu.vn/tong-hop-16-de-thi-hoa-hoc-11-cuoi-ki-1-ket-noi-tri-thuc-co-loi-giai-chi-tiet-30647/)).
+Các đoạn lý thuyết được diễn giải lại. Hình và đồ thị trong ứng dụng được vẽ mới. Ứng dụng không chép lại nguyên trang sách hoặc hình chụp đề.
 
-Ở mạch hữu cơ, ngân hàng và đề cương công khai tiếp tục hỏi theo một chuỗi quyết định: hợp chất hữu cơ hay ngoại lệ carbon vô cơ; hydrocarbon hay dẫn xuất; nhóm chức nào; IR cho liên kết gì; tính chất vật lí nào quyết định phương pháp tách; tỉ lệ nguyên tố và peak [M]⁺ cho CTPT nào; cuối cùng, hai công thức là đồng phân hay đồng đẳng. Bộ đề HK1 VnDoc và đề cương Violet cho thấy các nội dung Bài 10–13 cùng xuất hiện trong phạm vi cuối kì ([Bộ đề HK1 VnDoc](https://vndoc.com/bo-de-thi-hoc-ki-1-lop-11-mon-hoa-hoc-ket-noi-tri-thuc-310886); [Đề cương Violet](https://dethi.violet.vn/present/de-thi-hoc-ki-1-14629965.html)). Cách đọc đúng những nguồn này là dùng chúng để tìm **dạng quyết định và bẫy**, không sao chép nguyên đề hay suy ra phần trăm tần suất không có dữ liệu.
+Tám đề ảnh không có khóa đáp án chính thức đầy đủ. Dấu khoanh, lời giải viết tay và OCR không được coi là đáp án có thẩm quyền. Các đề trên ứng dụng dùng câu hỏi tự biên soạn có tham số, đáp án được tính trực tiếp từ công thức và được kiểm tra bằng đơn vị cùng giới hạn vật lí.
 
-## Ngân hàng 140 mục giữ đúng phạm vi bài
+## Phạm vi và cấu trúc
 
-Sau mở rộng, mỗi bài có **20 câu lựa chọn**: 12 câu nền đã có cộng 8 biến thể mới, tổng cộng 120 câu. Tám nhóm đúng–sai bổ sung cung cấp 32 mệnh đề độc lập; 12 câu trả lời ngắn phân đều hai câu mỗi bài. Với đề riêng một bài, hệ thống có thể rút ngẫu nhiên 12/20 câu để mỗi lượt khác nhau; với nhiều bài, cần chia chỉ tiêu đều trước rồi mới xáo trộn. Chọn Bài 10 và 13 phải lấy sáu câu mỗi bài; chọn cả sáu bài lấy hai câu mỗi bài. Đề cuối kì 28 câu nên lấy ba câu lựa chọn mỗi bài, bốn nhóm đúng–sai thuộc bốn bài khác nhau và sáu câu ngắn—mỗi bài một câu—để tổng điểm phản ánh đủ phạm vi chứ không bị một bài nhiều câu lấn át.
+- [Mục lục Vật lí 11 Kết nối tri thức](https://vietjack.com/vat-li-11-kn/)
+- [Chương 2 Sóng](https://vietjack.com/vat-li-11-kn/chuong-2-song.jsp)
+- [Quyết định 764/QĐ-BGDĐT về cấu trúc 18–4–6 và cách chấm](https://luatvietnam.vn/giao-duc/quyet-dinh-764-qd-bgddt-2024-cau-truc-de-thi-ky-thi-tot-nghiep-thpt-tu-2025-302643-d1.html)
+- [Thông tư 22/2021/TT-BGDĐT về đánh giá học sinh](https://luatvietnam.vn/giao-duc/thong-tu-22-2021-tt-bgddt-207846-d1.html)
 
-Phạm vi phải được sửa ở **Bài 11**. Bản trước mô tả ba phương pháp chưng cất, chiết, kết tinh; nghiên cứu mở rộng xác nhận ngân hàng Bài 11 và đề cương học kì còn có **sắc kí cột**, dựa trên sự hấp phụ/phân bố khác nhau giữa pha tĩnh và pha động ([Trắc nghiệm Bài 11](https://vietjack.com/hoa-hoc-11-kn/trac-nghiem-bai-11-phuong-phap-tach-biet-va-tinh-che-hop-chat.jsp); [Đề cương Violet](https://dethi.violet.vn/present/de-thi-hoc-ki-1-14629965.html)). Cây quyết định vì thế phải thành bốn nhánh: **khác nhiệt độ sôi → chưng cất; phân bố trong hai pha không trộn → chiết; độ tan đổi theo nhiệt → kết tinh; lượng nhỏ, khó tách, hấp phụ khác nhau → sắc kí cột**. Việc thêm sắc kí không chỉ bổ sung một khái niệm; nó sửa các câu “chọn phương pháp” vốn dễ trả lời sai nếu giao diện chỉ cho ba lựa chọn.
+Phạm vi đề kiểm tra của dự án được khóa ở Chương 2 Sóng, Bài 8–15. Chương 1 Dao động chỉ xuất hiện trong trang kiến thức tham khảo và không được đưa vào bất kỳ chế độ tạo đề nào.
 
-Mỗi mục câu hỏi cần lưu `lesson`, `topic`, `answer`, `explanation` và loại dạng; báo cáo sau chấm phải gom theo cả bài lẫn dạng. Điều này tách hai học sinh cùng 7/10 nhưng một người yếu “H₂SO₄ đặc với kim loại”, người kia yếu “MS và CTPT”. Các câu mới nên tiếp tục bám ngân hàng từng bài đã đối chiếu: Bài 7–8 tập trung số oxi hóa, SO₂, acid và sulfate ([Bài 7](https://vietjack.com/hoa-hoc-11-kn/trac-nghiem-bai-7-sulfur-va-sulfur-dioxide.jsp); [Bài 8](https://vietjack.com/hoa-hoc-11-kn/trac-nghiem-bai-8-sulfuric-acid-va-muoi-sulfate.jsp)); Bài 10–13 bám nhóm chức/IR, tách–tinh chế, CTPT/MS và cấu tạo–đồng phân–đồng đẳng ([Bài 10](https://vietjack.com/hoa-hoc-11-kn/trac-nghiem-bai-10-hop-chat-huu-co-va-hoa-hoc-huu-co.jsp); [Bài 12](https://vietjack.com/hoa-hoc-11-kn/trac-nghiem-bai-12-cong-thuc-phan-tu-hop-chat-huu-co.jsp); [Bài 13](https://vietjack.com/hoa-hoc-11-kn/trac-nghiem-bai-13-cau-tao-hoa-hoc-hop-chat-huu-co.jsp)).
+## Kiến thức Vật lí
 
-## Sáu bài quy về sáu lối vào nhanh
+- [OpenStax — Simple Harmonic Motion](https://openstax.org/books/physics/pages/13-2-simple-harmonic-motion)
+- [OpenStax — Simple Harmonic Motion and Energy](https://openstax.org/books/physics/pages/13-3-simple-harmonic-motion-and-energy)
+- [Wittmann, Steinberg & Redish — ngộ nhận về sóng](https://doi.org/10.1119/1.880142)
+- [Tongchai và cộng sự — đánh giá hiểu biết về sóng](https://doi.org/10.1088/0031-9120/44/2/006)
+- [PhET Wave on a String](https://phet.colorado.edu/en/simulations/wave-on-a-string)
+- [PhET Waves Intro](https://phet.colorado.edu/en/simulations/waves-intro)
+- [PhET Masses and Springs](https://phet.colorado.edu/en/simulations/masses-and-springs)
+- [PhET Resonance](https://phet.colorado.edu/en/simulations/resonance)
 
-Mẹo tốt không thay phản ứng bằng câu vần; nó chỉ ra **dấu hiệu nhận dạng, trình tự thao tác, phép kiểm và bẫy**. Với Bài 7, câu có sulfur hoặc SO₂ phải bắt đầu bằng số oxi hóa: tăng số oxi hóa nghĩa là chất khử, giảm nghĩa là chất oxi hóa. Với Bài 8, khoanh điều kiện trước khi viết sản phẩm: acid loãng xét dãy hoạt động và thường tạo H₂; acid đặc nóng thường bị khử thành SO₂; acid đặc nguội làm thụ động Al–Fe–Cr. Bài sản xuất quy về `1 mol S → 1 mol H₂SO₄` hoặc `1 mol FeS₂ → 2 mol H₂SO₄`, sau đó mới nhân độ tinh khiết, hiệu suất và chia nồng độ dung dịch.
+## Phương pháp học
 
-Với Bài 10, chuỗi quyết định là carbon hữu cơ hay ngoại lệ → hydrocarbon hay dẫn xuất → nhóm chức → vùng IR; câu nhớ **“IR tìm liên kết, MS tìm khối lượng”** tách đúng hai phép đo. Bài 11 dùng cây bốn phương pháp vừa nêu. Bài 12 phải cố định thành `chia nguyên tử khối → rút tỉ lệ nguyên → CTĐGN → n = M/M(CTĐGN) → CTPT`; mọi kết quả có `n` không nguyên phải dừng để kiểm tra dữ kiện. Bài 13 so CTPT trước: cùng CTPT khác cách nối là đồng phân; khác CTPT nhưng cùng họ và hơn kém một hay nhiều CH₂ mới là đồng đẳng. Khi viết đồng phân, phải tạo khung carbon, đặt nhóm chức/liên kết bội vào vị trí không tương đương, bổ sung H đúng hóa trị và loại cấu trúc trùng do đối xứng.
-
-Trên điện thoại, mỗi dạng bài nên hiện thành một khối ngắn gồm “Dấu hiệu”, ba bước, “Kiểm nhanh” và “Bẫy”; công thức đặt riêng trong `code`, không dùng bảng rộng. Sau mỗi câu sai, liên kết phải mở đúng khối dạng bài thay vì đầu bài học. Cách này biến trang kiến thức từ một bản tóm tắt phải cuộn dài thành công cụ tra cứu ngay trong vòng làm đề.
-
-## Truy hồi và xen kẽ biến mẹo thành kỹ năng
-
-Nghiên cứu học tập ủng hộ **practice testing và distributed practice** hơn đọc lại thụ động; tổng quan Dunlosky xếp hai kỹ thuật này ở mức hữu dụng cao trên nhiều loại nhiệm vụ ([Dunlosky et al., 2013](https://doi.org/10.1177/1529100612453266)). Truy hồi lặp giúp delayed recall ngay cả sau khi người học đã trả lời đúng một lần ([Karpicke & Roediger, 2008](https://doi.org/10.1126/science.1152408)), còn hiệu quả giãn cách phụ thuộc khoảng thời gian cần giữ kiến thức nên lịch 1–3–7 ngày là cấu hình thực dụng chứ không phải hằng số ([Cepeda et al., 2006](https://doi.org/10.1037/0033-2909.132.3.354)). Với dạng mới, một worked example đặt sát bài “cặp đôi” cùng cấu trúc nhưng khác số liệu giúp học sinh nhìn được trình tự giải trước khi tự thực hiện ([Atkinson et al., 2000](https://doi.org/10.3102/00346543070002181)).
-
-Vòng học nên bắt đầu bằng 12 phút: tự nói lại khái niệm trước khi mở, xem một ví dụ, đóng lời giải, làm một bài cặp đôi và ghi lỗi. Phương trình được học theo hai chiều—nhìn chất đầu dự đoán sản phẩm, rồi nhìn sản phẩm gọi lại điều kiện—thay vì chép nhiều lần. Sổ lỗi cần bốn cột: dấu hiệu đã bỏ qua, quyết định sai, cách sửa, ngày làm lại; phản hồi chỉ có tác dụng khi sửa lập luận dẫn đến lỗi, không chỉ hiện đáp án ([Metcalfe, 2017](https://doi.org/10.1146/annurev-psych-010416-044022)). Đề trộn nên xen sáu dạng theo vòng ngắn để luyện nhận dạng, vì interleaving buộc người học chọn chiến lược thay vì lặp một thao tác đã biết ([Rohrer & Taylor, 2007](https://doi.org/10.1007/s11251-007-9015-8)).
-
-## Conclusion
-
-Mở rộng ngân hàng chỉ tạo giá trị khi hệ thống giữ được ba khóa cùng lúc: **đúng phạm vi bài, cân bằng đề và nối lỗi với hành động học tiếp theo**. Phát hiện sắc kí cột trong Bài 11 cho thấy việc đối chiếu đề công khai không chỉ thêm số lượng câu mà còn sửa một khoảng trống nội dung có thể làm sai cả cây quyết định.
-
-Trang học nên vận hành như một vòng kín: chọn bài → làm đề cân bằng → xem lỗi theo dạng → tự truy hồi phương pháp → làm lại sau 1–3–7 ngày. Khi đó “mẹo” không còn là danh sách khẩu quyết; nó trở thành giao diện của một quy trình suy luận có thể kiểm tra và cải thiện.
-
-## Cập nhật mở rộng kho đề và vòng học v2
-
-- **Kho đề chuẩn mở rộng lên 6 đề (Mã 0001, 0225, 0312, 0418, 0524, 0630)**, mỗi đề giữ chặt cấu trúc 18 lựa chọn + 4 đúng–sai + 6 trả lời ngắn trong 50 phút; các đề mới (`exam3`–`exam6`) phân bố đều 3 câu lựa chọn và 1 câu ngắn cho mỗi bài trong 6 bài (7, 8, 10, 11, 12, 13).
-- **Ngân hàng câu hỏi theo bài (`data/bank-v2.js`)** bổ sung thêm 90 câu lựa chọn, 12 nhóm đúng–sai và 18 câu trả lời ngắn, nâng ngân hàng bài học lên 35 câu lựa chọn/bài (210 câu), 20 nhóm đúng–sai và 30 câu trả lời ngắn.
-- **Chống lặp và chống nhớ vẹt vị trí đáp án**: `js/state.js` khử trùng lặp theo nội dung, ưu tiên rút các câu chưa xuất hiện trong lịch sử gần đây (`hoa11-seen-v1`), đồng thời xáo thứ tự A/B/C/D (giữ nguyên các câu có phương án tham chiếu vị trí như “Cả A và B”) và xáo thứ tự ý a/b/c/d trong phần đúng–sai.
-- **Khép kín vòng sửa lỗi**: tự động lưu các câu sai vào Sổ lỗi (`hoa11-mistakes-v1`) và lịch sử lượt làm (`hoa11-history-v1`), cho phép luyện tập lại đúng các câu hay sai, đánh dấu câu phân vân khi thi, nhảy thẳng từ câu sai về đúng bài học trong Sổ tay và ôn nhanh bằng Flashcard truy hồi.
-
-## Cập nhật v3 — 9 đề chuẩn, thi đấu đồng bộ và công cụ tự học
-
-- **Kho đề chuẩn mở rộng lên 9 đề (`exam1`–`exam9`)** trong `data/exams.js`, `data/more-exams.js` và `data/exams-v3.js`, mỗi đề giữ cấu trúc 18–4–6 trong 50 phút; các đề `exam3`–`exam9` phân bố cân bằng 3 câu lựa chọn và 1 câu ngắn cho mỗi bài (7, 8, 10, 11, 12, 13).
-- **Thi đấu lớp đồng bộ không cần máy chủ**: dùng hàm băm FNV-1a kết hợp PRNG `mulberry32` trên mã phòng hoặc ngày hiện tại để toàn bộ học sinh nhận cùng một đề và cùng thứ tự đáp án; kết quả và số lần rời tab có thể gửi về Telegram của giáo viên qua `js/telegram.js` (cấu hình trong `js/config.js`).
-- **Tăng động lực và công cụ học**: bổ sung chế độ Luyện nhanh phản hồi tức thì (`js/quiz.js`), XP – cấp bậc – huy hiệu (`js/profile.js`), Máy tính phân tử khối & % khối lượng (`js/tools.js`), hướng dẫn sử dụng 7 bước và bảng ủng hộ (`js/onboarding.js`).
+- [Roediger & Karpicke — retrieval practice](https://pubmed.ncbi.nlm.nih.gov/16513992/)
+- [Dunlosky và cộng sự — tổng quan kĩ thuật học](https://doi.org/10.1177/1529100612453266)
+- [Cepeda và cộng sự — ôn phân bố](https://pubmed.ncbi.nlm.nih.gov/16719566/)
+- [Rohrer & Taylor — luyện xen kẽ](https://doi.org/10.1007/s11251-007-9015-8)
+- [Sweller & Cooper — worked examples](https://doi.org/10.1207/s1532690xci0201_3)
+- [University of Minnesota — quy trình giải bài Vật lí](https://groups.physics.umn.edu/physed/Research/CGPS/GreenBook.html)

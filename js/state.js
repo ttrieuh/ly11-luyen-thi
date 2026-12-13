@@ -1,644 +1,241 @@
-/* Trạng thái, lưu bài, chống lặp, xáo trộn đáp án, lịch sử và sổ lỗi. */
 (function () {
-  const STORAGE_KEY = 'hoa11-luyen-thi-v1';
-  const HISTORY_KEY = 'hoa11-history-v1';
-  const MISTAKES_KEY = 'hoa11-mistakes-v1';
-  const SEEN_KEY = 'hoa11-seen-v1';
-  const CHALLENGE_ATTEMPTS_KEY = 'hoa11-challenge-attempts-v1';
-  const MAX_HISTORY = 30;
-  const MAX_SEEN = 220;
+  const KEYS = {
+    session: 'ly11-session-v1',
+    history: 'ly11-history-v1',
+    mistakes: 'ly11-mistakes-v1',
+    seen: 'ly11-seen-v1',
+    counter: 'ly11-counter-v1'
+  };
 
-  function hashString(str) {
-    let h = 2166136261;
-    for (let i = 0; i < str.length; i += 1) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return h >>> 0;
-  }
-
-  function mulberry32(seed) {
-    let a = seed >>> 0;
-    return function () {
-      a = (a + 0x6D2B79F5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-
-  function shuffle(items, rng = Math.random) {
-    const result = [...items];
-    for (let i = result.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(rng() * (i + 1));
-      [result[i], result[j]] = [result[j], result[i]];
-    }
-    return result;
-  }
-
-  function clone(value) {
-    return JSON.parse(JSON.stringify(value));
-  }
-
-  function normalizeFingerprint(text) {
-    return String(text ?? '')
-      .normalize('NFC')
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, ' ');
-  }
-
-  function readJson(key, fallback) {
+  function read(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
       return raw ? JSON.parse(raw) : fallback;
-    } catch (error) {
+    } catch (_) {
       return fallback;
     }
   }
 
-  function writeJson(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch (error) {
-      /* Bỏ qua nếu bộ nhớ trình duyệt đầy. */
-    }
+  function write(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
   }
 
-  function dedupeByText(items) {
-    const seen = new Set();
-    return items.filter(item => {
-      if (!item || !item.text) return false;
-      const fp = normalizeFingerprint(item.text);
-      if (seen.has(fp)) return false;
-      seen.add(fp);
-      return true;
-    });
+  function allQuestions(exam) {
+    return [...(exam.multipleChoice || []), ...(exam.trueFalse || []), ...(exam.shortAnswer || [])];
   }
 
-  function shuffleMcqOptions(question, rng = Math.random) {
-    const copy = clone(question);
-    if (!Array.isArray(copy.options) || copy.options.length < 2) return copy;
-    const combined = copy.options.join(' ');
-    if (/cả\s+[a-d]|tất cả|đều đúng|đều sai/i.test(combined)) return copy;
-    const indices = shuffle(copy.options.map((_, index) => index), rng);
-    copy.options = indices.map(index => copy.options[index]);
-    copy.answer = indices.indexOf(copy.answer);
-    return copy;
+  function examQuestionCount(exam) {
+    return allQuestions(exam).length;
   }
 
-  function shuffleTrueFalseStatements(question, rng = Math.random) {
-    const copy = clone(question);
-    if (!Array.isArray(copy.statements) || copy.statements.length < 2) return copy;
-    const indices = shuffle(copy.statements.map((_, index) => index), rng);
-    copy.statements = indices.map(index => copy.statements[index]);
-    copy.answers = indices.map(index => copy.answers[index]);
-    copy.explanations = indices.map(index => copy.explanations[index]);
-    return copy;
+  function nextCounter() {
+    const value = Number(localStorage.getItem(KEYS.counter) || 0) + 1;
+    localStorage.setItem(KEYS.counter, String(value));
+    return value;
   }
 
-  function getSeenList() {
-    const list = readJson(SEEN_KEY, []);
-    return Array.isArray(list) ? list : [];
+  function overlapWithSeen(exam, seenSet) {
+    return allQuestions(exam).filter(question => seenSet.has(question.sourceId || question.id)).length;
   }
 
-  function getSeenSet() {
-    return new Set(getSeenList());
-  }
-
-  function markSeen(exam) {
-    if (!exam) return;
-    const all = [...(exam.multipleChoice || []), ...(exam.trueFalse || []), ...(exam.shortAnswer || [])];
-    const current = getSeenList().filter(fp => !all.some(q => normalizeFingerprint(q.text) === fp));
-    const added = all.map(q => normalizeFingerprint(q.text)).filter(Boolean);
-    const next = [...current, ...added].slice(-MAX_SEEN);
-    writeJson(SEEN_KEY, next);
-  }
-
-  function pickFresh(pool, count, seenSet, rng = Math.random) {
-    const uniquePool = dedupeByText(pool);
-    const unseen = shuffle(uniquePool.filter(item => !seenSet.has(normalizeFingerprint(item.text))), rng);
-    const seen = shuffle(uniquePool.filter(item => seenSet.has(normalizeFingerprint(item.text))), rng);
-    return [...unseen, ...seen].slice(0, count);
-  }
-
-  function rekey(items, prefix) {
-    return items.map((item, index) => ({ ...clone(item), id: `${prefix}-${index + 1}` }));
-  }
-
-  function collectAllPools() {
-    const lessons = (window.CHEM_LESSONS && window.CHEM_LESSONS.lessons) || [];
-    const examKeys = Object.keys(window.CHEM_EXAMS || {}).sort();
-    const exams = examKeys.map(key => window.CHEM_EXAMS[key]);
-    const mcq = [];
-    const tf = [];
-    const short = [];
-
-    lessons.forEach(lesson => {
-      (lesson.questions || []).forEach(item => mcq.push({ ...clone(item), lesson: item.lesson || lesson.number }));
-      (lesson.trueFalse || []).forEach(item => tf.push({ ...clone(item), lesson: item.lesson || lesson.number }));
-      (lesson.shortAnswer || []).forEach(item => short.push({ ...clone(item), lesson: item.lesson || lesson.number }));
-    });
-
-    exams.forEach(exam => {
-      (exam.multipleChoice || []).forEach(item => mcq.push(clone(item)));
-      (exam.trueFalse || []).forEach(item => tf.push(clone(item)));
-      (exam.shortAnswer || []).forEach(item => short.push(clone(item)));
-    });
-
-    return {
-      mcq: dedupeByText(mcq),
-      tf: dedupeByText(tf),
-      short: dedupeByText(short)
-    };
-  }
-
-  function pickBalancedByLesson(pool, lessonNumbers, targetCount, seenSet, rng = Math.random) {
-    const byLesson = new Map();
-    lessonNumbers.forEach(num => {
-      byLesson.set(num, pool.filter(item => Number(item.lesson) === Number(num)));
-    });
-
-    const chosen = [];
-    const chosenFingerprints = new Set();
-    const baseCount = Math.floor(targetCount / lessonNumbers.length);
-    const extraLessons = new Set(shuffle(lessonNumbers, rng).slice(0, targetCount % lessonNumbers.length));
-
-    lessonNumbers.forEach(num => {
-      const quota = baseCount + (extraLessons.has(num) ? 1 : 0);
-      const picked = pickFresh(byLesson.get(num) || [], quota, seenSet, rng);
-      picked.forEach(item => {
-        chosen.push(item);
-        chosenFingerprints.add(normalizeFingerprint(item.text));
+  function buildFreshExam() {
+    const seenSet = new Set(read(KEYS.seen, []));
+    const counter = nextCounter();
+    let bestExam = null;
+    let bestOverlap = Number.POSITIVE_INFINITY;
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const seed = Date.now() + counter * 1009 + attempt * 7919;
+      const exam = window.PhysicsExamData.buildExam({
+        seed,
+        id: `fresh-${counter}-${attempt}`,
+        code: String((seed % 9000) + 1000),
+        title: 'Đề luyện mới chống lặp',
+        subtitle: 'Ưu tiên câu bạn chưa gặp gần đây',
+        kind: 'fresh'
       });
+      const overlap = overlapWithSeen(exam, seenSet);
+      if (overlap < bestOverlap) {
+        bestExam = exam;
+        bestOverlap = overlap;
+      }
+      if (overlap === 0) break;
+    }
+    return bestExam;
+  }
+
+  function buildRoomExam(rawCode) {
+    const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (code.length < 4) throw new Error('Mã phòng cần ít nhất 4 chữ hoặc số.');
+    return window.PhysicsExamData.buildExam({
+      seed: window.PhysicsExamData.hashString(`LY11|${code}`),
+      id: `room-${code}`,
+      code,
+      title: `Phòng cùng mã ${code}`,
+      subtitle: 'Cùng mã · cùng câu · cùng thứ tự',
+      kind: 'room'
     });
-
-    if (chosen.length < targetCount) {
-      const remainingPool = pool.filter(item =>
-        lessonNumbers.includes(Number(item.lesson)) && !chosenFingerprints.has(normalizeFingerprint(item.text))
-      );
-      const topUp = pickFresh(remainingPool, targetCount - chosen.length, seenSet, rng);
-      chosen.push(...topUp);
-    }
-
-    return shuffle(chosen, rng).slice(0, targetCount);
-  }
-
-  function prepareExam(exam, options = {}) {
-    const { shuffleQuestions = false, shuffleChoices = true } = options;
-    const copy = clone(exam);
-    const mapMcq = item => (shuffleChoices ? shuffleMcqOptions(item) : item);
-    const mapTf = item => (shuffleChoices ? shuffleTrueFalseStatements(item) : item);
-
-    copy.multipleChoice = (copy.multipleChoice || []).map(mapMcq);
-    copy.trueFalse = (copy.trueFalse || []).map(mapTf);
-    copy.shortAnswer = copy.shortAnswer || [];
-
-    if (shuffleQuestions) {
-      copy.multipleChoice = shuffle(copy.multipleChoice);
-      copy.trueFalse = shuffle(copy.trueFalse);
-      copy.shortAnswer = shuffle(copy.shortAnswer);
-    }
-    return copy;
-  }
-
-  function normalizeChallengeCode(raw) {
-    const cleaned = String(raw ?? '')
-      .trim()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[đĐ]/g, 'D')
-      .toUpperCase()
-      .replace(/[^A-Z0-9-]/g, '');
-    if (cleaned.length < 3 || cleaned.length > 20) {
-      throw new Error('Mã phòng thi chỉ gồm chữ, số, dấu gạch ngang (3–20 ký tự).');
-    }
-    return cleaned;
-  }
-
-  function buildChallengeExam(rawCode) {
-    const code = normalizeChallengeCode(rawCode);
-    const rng = mulberry32(hashString(`HOA11|${code}`));
-    const seenSet = new Set();
-    const pools = collectAllPools();
-    const allLessons = [7, 8, 10, 11, 12, 13];
-
-    const multipleChoice = rekey(
-      pickBalancedByLesson(pools.mcq, allLessons, 18, seenSet, rng).map(q => shuffleMcqOptions(q, rng)),
-      `ch-${code}-m`
-    );
-    const trueFalse = rekey(
-      pickBalancedByLesson(pools.tf, allLessons, 4, seenSet, rng).map(q => shuffleTrueFalseStatements(q, rng)),
-      `ch-${code}-t`
-    );
-    const shortAnswer = rekey(
-      pickBalancedByLesson(pools.short, allLessons, 6, seenSet, rng),
-      `ch-${code}-s`
-    );
-
-    return {
-      id: `challenge-${code}`,
-      kind: 'challenge',
-      challengeCode: code,
-      code,
-      title: `Phòng thi đấu ${code}`,
-      subtitle: 'Cả lớp cùng một đề · 18 + 4 + 6',
-      durationMinutes: 50,
-      atoms: 'H = 1; C = 12; N = 14; O = 16; Mg = 24; Al = 27; S = 32; Cl = 35,5; Ca = 40; Fe = 56; Cu = 64; Zn = 65; Ba = 137.',
-      source: `Phòng thi đấu đồng bộ theo mã ${code}`,
-      multipleChoice,
-      trueFalse,
-      shortAnswer
-    };
-  }
-
-  function buildDailyChallenge() {
-    const now = new Date();
-    const yyyy = String(now.getFullYear());
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const dd = String(now.getDate()).padStart(2, '0');
-    const code = `NGAY-${yyyy}${mm}${dd}`;
-    const rng = mulberry32(hashString(`HOA11|${code}`));
-    const pools = collectAllPools();
-    const allLessons = [7, 8, 10, 11, 12, 13];
-
-    const multipleChoice = rekey(
-      pickBalancedByLesson(pools.mcq, allLessons, 10, new Set(), rng).map(q => shuffleMcqOptions(q, rng)),
-      `daily-${yyyy}${mm}${dd}-m`
-    );
-
-    return {
-      id: `daily-${yyyy}${mm}${dd}`,
-      kind: 'daily',
-      challengeCode: code,
-      code,
-      title: `Thử thách hằng ngày ${dd}/${mm}`,
-      subtitle: '10 câu trắc nghiệm chung toàn lớp · 10 phút',
-      durationMinutes: 10,
-      atoms: 'H = 1; C = 12; N = 14; O = 16; Mg = 24; S = 32; Cl = 35,5; Fe = 56; Cu = 64; Zn = 65; Ba = 137.',
-      source: 'Thử thách hằng ngày đồng bộ theo ngày',
-      scoringMode: 'lesson',
-      selectedLessons: allLessons,
-      multipleChoice,
-      trueFalse: [],
-      shortAnswer: []
-    };
   }
 
   function buildQuickExam() {
-    const pools = collectAllPools();
-    const seenSet = getSeenSet();
-    const seed = Date.now().toString(36);
-    const allLessons = [7, 8, 10, 11, 12, 13];
-
-    const multipleChoice = rekey(
-      pickBalancedByLesson(pools.mcq, allLessons, 10, seenSet).map(q => shuffleMcqOptions(q)),
-      `quick-${seed}-m`
-    );
-
-    return {
-      id: `quick-${seed}`,
-      kind: 'quick',
-      code: seed.slice(-4).toUpperCase(),
+    const counter = nextCounter();
+    return window.PhysicsExamData.buildExam({
+      seed: Date.now() + counter * 31,
+      id: `quick-${counter}`,
+      code: 'NHANH',
       title: 'Luyện nhanh 10 câu',
-      subtitle: 'Phản hồi tức thì từng câu · 6 bài trọng tâm',
-      durationMinutes: 10,
-      atoms: 'H = 1; C = 12; N = 14; O = 16; Mg = 24; S = 32; Cl = 35,5; Fe = 56; Cu = 64; Zn = 65; Ba = 137.',
-      source: 'Ngân hàng tổng hợp Trạm Hóa 11',
-      scoringMode: 'lesson',
-      selectedLessons: allLessons,
-      multipleChoice,
-      trueFalse: [],
-      shortAnswer: []
-    };
+      subtitle: 'Nhận dạng mô hình và kiểm tra đơn vị',
+      kind: 'quick',
+      mcqCount: 10,
+      tfCount: 0,
+      shortCount: 0,
+      durationMinutes: 15
+    });
   }
 
-  function nextChallengeAttempt(code) {
-    const key = String(code || '').trim();
-    if (!key) return 1;
-    const map = readJson(CHALLENGE_ATTEMPTS_KEY, {});
-    const next = (Number(map[key]) || 0) + 1;
-    map[key] = next;
-    writeJson(CHALLENGE_ATTEMPTS_KEY, map);
-    return next;
-  }
-
-  function buildPracticeExam() {
-    const pools = collectAllPools();
-    const seenSet = getSeenSet();
-    const seed = Date.now().toString(36);
-    const allLessons = [7, 8, 10, 11, 12, 13];
-
-    const multipleChoice = rekey(
-      pickBalancedByLesson(pools.mcq, allLessons, 18, seenSet).map(shuffleMcqOptions),
-      `practice-${seed}-m`
-    );
-    const trueFalse = rekey(
-      pickBalancedByLesson(pools.tf, allLessons, 4, seenSet).map(shuffleTrueFalseStatements),
-      `practice-${seed}-t`
-    );
-    const shortAnswer = rekey(
-      pickBalancedByLesson(pools.short, allLessons, 6, seenSet),
-      `practice-${seed}-s`
-    );
-
-    return {
-      id: `practice-${seed}`,
-      kind: 'practice',
-      code: seed.slice(-4).toUpperCase(),
-      title: 'Đề luyện mới (chống lặp)',
-      subtitle: 'Rút ưu tiên câu chưa làm từ 6 bộ đề và ngân hàng mở rộng · Xáo đáp án',
-      durationMinutes: 50,
-      atoms: 'H = 1; C = 12; N = 14; O = 16; Mg = 24; S = 32; Cl = 35,5; Ca = 40; Fe = 56; Cu = 64; Zn = 65; Ba = 137.',
-      source: 'Tổng hợp chống lặp từ 6 đề chuẩn và ngân hàng 6 bài',
-      multipleChoice,
-      trueFalse,
-      shortAnswer
-    };
-  }
-
-  function buildSemesterExam() {
-    const pools = collectAllPools();
-    const seenSet = getSeenSet();
-    const seed = Date.now().toString(36);
-    const allLessons = [7, 8, 10, 11, 12, 13];
-
-    const multipleChoice = rekey(
-      pickBalancedByLesson(pools.mcq, allLessons, 18, seenSet).map(shuffleMcqOptions),
-      `semester-${seed}-m`
-    );
-    const trueFalse = rekey(
-      pickBalancedByLesson(pools.tf, allLessons, 4, seenSet).map(shuffleTrueFalseStatements),
-      `semester-${seed}-t`
-    );
-    const shortAnswer = rekey(
-      pickBalancedByLesson(pools.short, allLessons, 6, seenSet),
-      `semester-${seed}-s`
-    );
-
-    if (trueFalse.length < 4 || shortAnswer.length < 6 || multipleChoice.length < 18) {
-      throw new Error('Ngân hàng đề cuối kì chưa đủ câu hỏi.');
-    }
-    return {
-      id: `semester-${seed}`,
-      kind: 'semester',
-      code: seed.slice(-4).toUpperCase(),
-      title: 'Đề cuối kì I tổng hợp',
-      subtitle: 'Bài 7, 8, 10, 11, 12, 13 · Phân bố đều 18 + 4 + 6',
-      durationMinutes: 50,
-      atoms: 'H = 1; C = 12; N = 14; O = 16; Mg = 24; S = 32; Cl = 35,5; Ca = 40; Fe = 56; Cu = 64; Zn = 65; Ba = 137.',
-      source: 'Ngân hàng tổng hợp 6 bài Hóa học 11 Kết nối tri thức',
-      multipleChoice,
-      trueFalse,
-      shortAnswer
-    };
+  function mixedCounts(total) {
+    if (total >= 28) return { mcqCount: 18, tfCount: 4, shortCount: 6 };
+    if (total >= 20) return { mcqCount: 13, tfCount: 3, shortCount: 4 };
+    return { mcqCount: 8, tfCount: 2, shortCount: 2 };
   }
 
   function buildLessonExam(selectedLessons, options = {}) {
-    const normalizedLessons = [...new Set(selectedLessons.map(Number))].sort((a, b) => a - b);
-    if (!normalizedLessons.length) throw new Error('Cần chọn ít nhất một bài học.');
-
-    const targetCount = Number(options.count) === 20 ? 20 : 12;
-    const mode = options.mode === 'mixed' ? 'mixed' : 'mcq';
-    const seed = Date.now().toString(36);
-    const pools = collectAllPools();
-    const seenSet = getSeenSet();
-    const lessonLabel = normalizedLessons.map(number => `Bài ${number}`).join(', ');
-
-    if (mode === 'mcq') {
-      const lessonMcqPool = pools.mcq.filter(item => normalizedLessons.includes(Number(item.lesson)));
-      const actualCount = Math.min(targetCount, lessonMcqPool.length);
-      const multipleChoice = rekey(
-        pickBalancedByLesson(lessonMcqPool, normalizedLessons, actualCount, seenSet).map(shuffleMcqOptions),
-        `lesson-${seed}-m`
-      );
-      return {
-        id: `lesson-${seed}`,
-        kind: 'lesson',
-        code: seed.slice(-4).toUpperCase(),
-        title: `Kiểm tra theo bài (${actualCount} câu)`,
-        subtitle: lessonLabel,
-        durationMinutes: actualCount >= 20 ? 25 : 15,
-        atoms: 'H = 1; C = 12; N = 14; O = 16; S = 32; Fe = 56; Cu = 64; Zn = 65; Ba = 137.',
-        source: 'Ngân hàng câu hỏi theo Hóa học 11 Kết nối tri thức',
-        scoringMode: 'lesson',
-        lessonOptions: { count: actualCount, mode: 'mcq' },
-        selectedLessons: normalizedLessons,
-        multipleChoice,
-        trueFalse: [],
-        shortAnswer: []
-      };
-    }
-
-    const tfTarget = targetCount >= 20 ? 2 : 1;
-    const shortTarget = targetCount >= 20 ? 4 : 3;
-    const tfPool = pools.tf.filter(item => normalizedLessons.includes(Number(item.lesson)));
-    const shortPool = pools.short.filter(item => normalizedLessons.includes(Number(item.lesson)));
-    const mcqPool = pools.mcq.filter(item => normalizedLessons.includes(Number(item.lesson)));
-
-    const trueFalse = rekey(
-      pickBalancedByLesson(tfPool, normalizedLessons, Math.min(tfTarget, tfPool.length), seenSet).map(shuffleTrueFalseStatements),
-      `lesson-${seed}-t`
-    );
-    const shortAnswer = rekey(
-      pickBalancedByLesson(shortPool, normalizedLessons, Math.min(shortTarget, shortPool.length), seenSet),
-      `lesson-${seed}-s`
-    );
-    const remainingForMcq = Math.max(1, targetCount - trueFalse.length - shortAnswer.length);
-    const multipleChoice = rekey(
-      pickBalancedByLesson(mcqPool, normalizedLessons, Math.min(remainingForMcq, mcqPool.length), seenSet).map(shuffleMcqOptions),
-      `lesson-${seed}-m`
-    );
-
-    const totalActual = multipleChoice.length + trueFalse.length + shortAnswer.length;
-    return {
-      id: `lesson-${seed}`,
+    const lessons = [...new Set(selectedLessons.map(Number))].filter(number => number >= 8 && number <= 15);
+    if (!lessons.length) throw new Error('Hãy chọn ít nhất một bài.');
+    const total = Number(options.count || 12);
+    const mode = options.mode || 'mcq';
+    const counts = mode === 'mixed' ? mixedCounts(total) : { mcqCount: total, tfCount: 0, shortCount: 0 };
+    const counter = nextCounter();
+    return window.PhysicsExamData.buildExam({
+      seed: Date.now() + counter * 131,
+      id: `lesson-${counter}`,
+      code: lessons.join('-'),
+      title: `Kiểm tra ${lessons.length} bài đã chọn`,
+      subtitle: `Bài ${lessons.join(', ')} · ${mode === 'mixed' ? 'hỗn hợp 3 phần' : 'trắc nghiệm'}`,
       kind: 'lesson',
-      code: seed.slice(-4).toUpperCase(),
-      title: `Kiểm tra hỗn hợp (${totalActual} câu)`,
-      subtitle: `${lessonLabel} · Trắc nghiệm + Đúng–Sai + Trả lời ngắn`,
-      durationMinutes: targetCount >= 20 ? 30 : 20,
-      atoms: 'H = 1; C = 12; N = 14; O = 16; S = 32; Fe = 56; Cu = 64; Zn = 65; Ba = 137.',
-      source: 'Ngân hàng câu hỏi theo Hóa học 11 Kết nối tri thức',
-      scoringMode: 'mixed',
-      lessonOptions: { count: targetCount, mode: 'mixed' },
-      selectedLessons: normalizedLessons,
-      multipleChoice,
-      trueFalse,
-      shortAnswer
-    };
+      lessons,
+      ...counts,
+      durationMinutes: Math.max(15, Math.round(total * 1.8))
+    });
   }
 
   function getMistakes() {
-    const list = readJson(MISTAKES_KEY, []);
-    return Array.isArray(list) ? list : [];
-  }
-
-  function saveMistakes(list) {
-    writeJson(MISTAKES_KEY, list);
+    return read(KEYS.mistakes, []).filter(item => Number(item.lesson) >= 8 && Number(item.lesson) <= 15);
   }
 
   function removeMistake(key) {
-    const next = getMistakes().filter(item => item.key !== key);
-    saveMistakes(next);
-    return next;
+    write(KEYS.mistakes, getMistakes().filter(item => item.key !== key));
   }
 
   function clearMistakes() {
-    localStorage.removeItem(MISTAKES_KEY);
+    localStorage.removeItem(KEYS.mistakes);
   }
 
   function buildMistakeExam() {
-    const mistakes = getMistakes()
-      .slice()
-      .sort((a, b) => (b.wrongCount - a.wrongCount) || (b.lastWrongAt - a.lastWrongAt))
-      .slice(0, 15);
-    if (!mistakes.length) throw new Error('Sổ lỗi hiện đang trống.');
-
-    const seed = Date.now().toString(36);
+    const mistakes = getMistakes();
+    if (!mistakes.length) throw new Error('Sổ lỗi đang trống.');
     const multipleChoice = [];
     const trueFalse = [];
     const shortAnswer = [];
-
-    mistakes.forEach(entry => {
-      const q = clone(entry.question);
-      q.mistakeKey = entry.key;
-      if (entry.kind === 'mcq') multipleChoice.push(shuffleMcqOptions(q));
-      else if (entry.kind === 'tf') trueFalse.push(shuffleTrueFalseStatements(q));
-      else if (entry.kind === 'short') shortAnswer.push(q);
+    mistakes.slice(0, 28).forEach((entry, index) => {
+      const question = { ...entry.question, id: `mistake-${index + 1}` };
+      if (entry.kind === 'mcq') multipleChoice.push(question);
+      if (entry.kind === 'tf') trueFalse.push(question);
+      if (entry.kind === 'short') shortAnswer.push(question);
     });
-
-    const total = multipleChoice.length + trueFalse.length + shortAnswer.length;
     return {
-      id: `mistakes-${seed}`,
+      id: `mistakes-${Date.now()}`,
+      code: 'SO-LOI',
+      title: 'Luyện lại sổ lỗi',
+      subtitle: 'Những câu bạn từng trả lời sai',
       kind: 'mistakes',
-      code: 'ERR',
-      title: `Ôn lại ${total} câu hay sai`,
-      subtitle: 'Rút trực tiếp từ Sổ lỗi · Làm đúng sẽ tự động đánh dấu đã khắc phục',
-      durationMinutes: Math.max(10, Math.ceil(total * 1.5)),
-      atoms: 'H = 1; C = 12; N = 14; O = 16; Mg = 24; S = 32; Cl = 35,5; Ca = 40; Fe = 56; Cu = 64; Zn = 65; Ba = 137.',
-      source: 'Sổ lỗi cá nhân hóa',
-      scoringMode: 'adaptive',
-      multipleChoice: rekey(multipleChoice, `err-${seed}-m`),
-      trueFalse: rekey(trueFalse, `err-${seed}-t`),
-      shortAnswer: rekey(shortAnswer, `err-${seed}-s`)
+      durationMinutes: Math.max(15, Math.round(mistakes.length * 1.8)),
+      source: 'Sổ lỗi lưu trên thiết bị này.',
+      atoms: 'Lấy π ≈ 3,14; đổi đơn vị về SI trước khi tính.',
+      multipleChoice,
+      trueFalse,
+      shortAnswer
     };
   }
 
   function getHistory() {
-    const list = readJson(HISTORY_KEY, []);
-    return Array.isArray(list) ? list : [];
+    return read(KEYS.history, []);
   }
 
   function clearHistory() {
-    localStorage.removeItem(HISTORY_KEY);
+    localStorage.removeItem(KEYS.history);
   }
 
-  function recordAttempt(exam, result, elapsedSeconds = 0) {
-    if (!exam || !result) return { removedMistakesCount: 0 };
-    const totalQuestions = (exam.multipleChoice?.length || 0) + (exam.trueFalse?.length || 0) + (exam.shortAnswer?.length || 0);
+  function markSeen(exam) {
+    const current = read(KEYS.seen, []);
+    const merged = [...current, ...allQuestions(exam).map(question => question.sourceId || question.id)];
+    write(KEYS.seen, [...new Set(merged)].slice(-300));
+  }
+
+  function recordAttempt(exam, result, elapsedSeconds) {
+    markSeen(exam);
     const history = getHistory();
     history.unshift({
-      id: `${exam.id}-${Date.now()}`,
-      examId: exam.id,
+      id: `${Date.now()}-${exam.id}`,
       title: exam.title,
       code: exam.code,
-      kind: exam.kind || 'fixed',
-      scoringMode: exam.scoringMode || 'standard',
-      total: result.total,
-      correctCount: result.correctCount,
-      totalQuestions,
-      elapsedSeconds: Math.max(0, Math.round(elapsedSeconds)),
-      timestamp: Date.now(),
-      weakLessons: (result.weakLessons || []).slice(0, 3)
+      score: result.total,
+      elapsedSeconds,
+      correct: result.details.filter(detail => detail.correct).length,
+      totalQuestions: result.details.length,
+      createdAt: new Date().toISOString()
     });
-    writeJson(HISTORY_KEY, history.slice(0, MAX_HISTORY));
+    write(KEYS.history, history.slice(0, 30));
 
     const mistakes = getMistakes();
     const map = new Map(mistakes.map(item => [item.key, item]));
-    let removedMistakesCount = 0;
-
-    (result.details || []).forEach(detail => {
-      const key = detail.question.mistakeKey || normalizeFingerprint(detail.question.text);
-      if (!key) return;
-      if (!detail.correct) {
-        const existing = map.get(key);
-        const storedQuestion = clone(detail.question);
-        delete storedQuestion.mistakeKey;
-        map.set(key, {
-          key,
-          kind: detail.kind,
-          question: storedQuestion,
-          wrongCount: existing ? existing.wrongCount + 1 : 1,
-          lastWrongAt: Date.now()
-        });
-      } else if (exam.kind === 'mistakes' && map.has(key)) {
-        map.delete(key);
-        removedMistakesCount += 1;
-      }
+    result.details.filter(detail => !detail.correct).forEach(detail => {
+      const sourceId = detail.question.sourceId || detail.question.id;
+      const key = `${detail.kind}:${sourceId}`;
+      const previous = map.get(key);
+      map.set(key, {
+        key,
+        kind: detail.kind,
+        lesson: detail.question.lesson,
+        topic: detail.question.topic,
+        question: detail.question,
+        wrongCount: (previous?.wrongCount || 0) + 1,
+        updatedAt: new Date().toISOString()
+      });
     });
-
-    const nextMistakes = [...map.values()]
-      .sort((a, b) => (b.lastWrongAt - a.lastWrongAt))
-      .slice(0, 60);
-    saveMistakes(nextMistakes);
-    markSeen(exam);
-    return { removedMistakesCount };
+    result.details.filter(detail => detail.correct).forEach(detail => {
+      const key = `${detail.kind}:${detail.question.sourceId || detail.question.id}`;
+      if (map.has(key)) map.delete(key);
+    });
+    write(KEYS.mistakes, [...map.values()].sort((a, b) => b.wrongCount - a.wrongCount).slice(0, 100));
   }
 
-  function getStats() {
-    const history = getHistory();
-    const mistakes = getMistakes();
-    const seen = getSeenList();
-    const attemptCount = history.length;
-    const averageScore = attemptCount
-      ? Math.round((history.reduce((sum, item) => sum + Number(item.total || 0), 0) / attemptCount) * 100) / 100
-      : 0;
-    const bestScore = attemptCount
-      ? Math.max(...history.map(item => Number(item.total || 0)))
-      : 0;
-    return {
-      attemptCount,
-      averageScore,
-      bestScore,
-      mistakeCount: mistakes.length,
-      seenCount: seen.length
-    };
+  function saveSession(payload) {
+    write(KEYS.session, payload);
   }
 
-  function readSaved() {
-    return readJson(STORAGE_KEY, {});
+  function readSession() {
+    return read(KEYS.session, null);
   }
 
-  function save(payload) {
-    writeJson(STORAGE_KEY, payload);
-  }
-
-  function clear() {
-    localStorage.removeItem(STORAGE_KEY);
+  function clearSession() {
+    localStorage.removeItem(KEYS.session);
   }
 
   window.ExamState = {
-    prepareExam,
-    buildPracticeExam,
-    buildLessonExam,
-    buildSemesterExam,
-    buildMistakeExam,
-    buildChallengeExam,
-    buildDailyChallenge,
+    examQuestionCount,
+    buildFreshExam,
+    buildRoomExam,
     buildQuickExam,
-    normalizeChallengeCode,
-    nextChallengeAttempt,
-    readSaved,
-    save,
-    clear,
-    getHistory,
-    clearHistory,
+    buildLessonExam,
+    buildMistakeExam,
     getMistakes,
     removeMistake,
     clearMistakes,
+    getHistory,
+    clearHistory,
     recordAttempt,
-    getStats,
-    markSeen
+    saveSession,
+    readSession,
+    clearSession
   };
 })();
