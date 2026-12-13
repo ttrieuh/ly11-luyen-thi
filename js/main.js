@@ -9,6 +9,7 @@
 
   function showView(name) {
     currentView = name;
+    document.body.classList.toggle('is-exam-active', name === 'exam');
     views.forEach(view => { view.hidden = view.dataset.viewPanel !== name; });
     document.querySelectorAll('[data-view]').forEach(button => button.classList.toggle('is-active', button.dataset.view === name));
     if (name === 'history') window.ExamUI.renderHistory();
